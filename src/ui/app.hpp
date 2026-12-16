@@ -20,7 +20,8 @@ struct AppState {
   bool quitRequested = false;
   std::string web_token;
   std::string web_url;
-  const DownloadQueue* queue = nullptr;
+  DownloadQueue* queue = nullptr;
+  int download_index = 0;
   std::string toast;
   std::string modal;  // non-empty: modal message box
   std::string busy;   // non-empty: blocking progress box

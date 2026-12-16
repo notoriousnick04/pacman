@@ -40,6 +40,7 @@ const char* job_state_name(JobState state) {
     case JobState::Queued: return "QUEUED";
     case JobState::Resolving: return "RESOLVING";
     case JobState::Downloading: return "DOWNLOADING";
+    case JobState::Paused: return "PAUSED";
     case JobState::Done: return "DONE";
     case JobState::Failed: return "FAILED";
   }
@@ -148,6 +149,39 @@ void DownloadQueue::update(int id, const std::function<void(DownloadJob&)>& fn) 
       return;
     }
   }
+}
+
+void DownloadQueue::pause(int id) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  for (DownloadJob& job : jobs_) {
+    if (job.id != id) continue;
+    if (job.state == JobState::Queued) {
+      job.state = JobState::Paused;
+    } else if (job.state == JobState::Downloading || job.state == JobState::Resolving) {
+      job.pause_requested = true;
+    }
+    return;
+  }
+}
+
+void DownloadQueue::resume(int id) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  for (DownloadJob& job : jobs_) {
+    if (job.id != id) continue;
+    if (job.state == JobState::Paused) {
+      job.state = JobState::Queued;
+      job.pause_requested = false;
+    }
+    return;
+  }
+}
+
+bool DownloadQueue::pause_requested(int id) const {
+  std::lock_guard<std::mutex> lock(mutex_);
+  for (const DownloadJob& job : jobs_) {
+    if (job.id == id) return job.pause_requested;
+  }
+  return false;
 }
 
 void DownloadQueue::cancel() { cancel_ = true; }

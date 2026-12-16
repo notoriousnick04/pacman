@@ -259,8 +259,23 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
                                   const DownloadProgressFn& progress,
                                   const CancelFn& cancel) -> HttpDownloadResult {
     HttpDownloadResult res;
+
+    // Resume: append to an existing partial file with a Range request.
+    unsigned long offset = 0;
+    if (FILE* existing = std::fopen(destPath.c_str(), "rb")) {
+      std::fseek(existing, 0, SEEK_END);
+      const long size = std::ftell(existing);
+      std::fclose(existing);
+      if (size > 0) offset = static_cast<unsigned long>(size);
+    }
+
+    HttpRequestOptions opts;
+    if (offset > 0) {
+      opts.headers.push_back({"Range", "bytes=" + std::to_string(offset) + "-"});
+    }
+
     Request r;
-    if (!open_request(url, HttpRequestOptions{}, caBundlePath, insecure, r, res.error)) {
+    if (!open_request(url, opts, caBundlePath, insecure, r, res.error)) {
       close_request(r);
       return res;
     }
@@ -268,6 +283,11 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
     int32_t status = 0;
     if (sceHttpGetStatusCode(r.req, &status) < 0 || status < 200 || status >= 300) {
       res.error = "HTTP " + std::to_string(status);
+      close_request(r);
+      return res;
+    }
+    if (offset > 0 && status != 206) {
+      res.error = "server does not support resume";
       close_request(r);
       return res;
     }
@@ -281,15 +301,15 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
         expected = length;
       }
     }
+    const unsigned long total = offset + static_cast<unsigned long>(expected);
 
-    FILE* f = std::fopen(destPath.c_str(), "wb");
+    FILE* f = std::fopen(destPath.c_str(), offset > 0 ? "ab" : "wb");
     if (!f) {
       res.error = "cannot open " + destPath;
       close_request(r);
       return res;
     }
 
-    // Heap buffer: this runs on a worker thread with a small stack.
     std::vector<char> buf(64 * 1024);
     int n = 0;
     unsigned long done = 0;
@@ -303,13 +323,13 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
         break;
       }
       done += static_cast<unsigned long>(n);
-      if (progress) progress(done, 0);
+      if (progress) progress(offset + done, total);
     }
     std::fclose(f);
     if (n < 0 && res.error.empty()) res.error = "sceHttpReadData failed " + hex(n);
     if (res.error.empty() && expected > 0 && done != expected) res.error = "truncated transfer";
-    if (!res.error.empty()) std::remove(destPath.c_str());
-
+    // The file is left in place on purpose: the caller decides between
+    // deleting it (failure) and keeping it (pause/resume).
     close_request(r);
     res.ok = res.error.empty();
     return res;

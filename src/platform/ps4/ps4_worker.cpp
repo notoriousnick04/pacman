@@ -1,5 +1,6 @@
 #include "platform/ps4/ps4_worker.hpp"
 
+#include <time.h>
 #include <unistd.h>
 
 #include <cctype>
@@ -9,6 +10,7 @@
 #include <vector>
 
 #include "core/log.hpp"
+#include "core/speed_meter.hpp"
 #include "core/torbox.hpp"
 
 namespace {
@@ -20,6 +22,12 @@ HttpDownloadFn g_download;
 
 constexpr int kPollSeconds = 3;
 constexpr int kPollAttempts = 100;  // ~5 minutes
+
+uint32_t now_ms() {
+  timespec ts{};
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return static_cast<uint32_t>(ts.tv_sec) * 1000u + static_cast<uint32_t>(ts.tv_nsec / 1000000);
+}
 
 std::string lower(std::string s) {
   for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -35,18 +43,33 @@ void set_failed(DownloadQueue& queue, int id, const std::string& message) {
 }
 
 bool transfer(DownloadQueue& queue, int id, const std::string& url, const std::string& dest,
-              unsigned long offset) {
+              unsigned long offset, SpeedMeter& meter) {
   const std::string part = dest + ".part";
   HttpDownloadResult res = g_download(
       url, part,
-      [&](unsigned long done, unsigned long) {
+      [&](unsigned long done, unsigned long total) {
+        speed_meter_update(meter, done, now_ms());
+        const unsigned long speed = meter.speed_bps;
         queue.update(id, [&](DownloadJob& j) {
           j.state = JobState::Downloading;
           j.done_bytes = offset + done;
+          if (total > 0) j.total_bytes = total;
+          j.speed_bps = speed;
+          j.eta_seconds = eta_seconds(j.total_bytes, j.done_bytes, speed);
         });
       },
-      [&] { return queue.cancelled(); });
+      [&] { return queue.cancelled() || queue.pause_requested(id); });
+
   if (!res.ok) {
+    if (queue.pause_requested(id)) {
+      // Keep the partial file: resume continues from it.
+      queue.update(id, [](DownloadJob& j) {
+        j.state = JobState::Paused;
+        j.speed_bps = 0;
+        j.eta_seconds = 0;
+      });
+      return false;
+    }
     std::remove(part.c_str());
     set_failed(queue, id, res.error);
     return false;
@@ -67,11 +90,12 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
     return;
   }
 
+  SpeedMeter meter;
   const bool direct =
       is_package_filename(filename_from_url(job.source_url)) || job.torbox_key.empty();
   if (direct) {
     app_log("worker: direct download %s -> %s", job.source_url.c_str(), job.save_path.c_str());
-    if (transfer(queue, job.id, job.source_url, job.save_path, 0)) {
+    if (transfer(queue, job.id, job.source_url, job.save_path, 0, meter)) {
       queue.update(job.id, [](DownloadJob& j) { j.state = JobState::Done; });
     }
     return;
@@ -101,6 +125,10 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
   bool ready = false;
   std::string last_poll_error;
   for (int attempt = 0; attempt < kPollAttempts; ++attempt) {
+    if (queue.pause_requested(job.id)) {
+      queue.update(job.id, [](DownloadJob& j) { j.state = JobState::Paused; });
+      return;
+    }
     if (queue.cancelled()) {
       set_failed(queue, job.id, "cancelled");
       return;
@@ -167,7 +195,7 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
           return std::filesystem::exists(p) || std::filesystem::exists(p + ".part");
         });
     app_log("worker: file %s -> %s", file.name.c_str(), dest.c_str());
-    if (!transfer(queue, job.id, url, dest, offset)) return;
+    if (!transfer(queue, job.id, url, dest, offset, meter)) return;
     offset += file.size;
   }
 

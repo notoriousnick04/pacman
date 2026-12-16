@@ -20,6 +20,7 @@
 #include "core/bgft.hpp"
 #include "core/config.hpp"
 #include "core/http.hpp"
+#include "core/speed_meter.hpp"
 #include "core/log.hpp"
 #include "core/update.hpp"
 #include "core/web_form.hpp"
@@ -213,12 +214,28 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http,
   if (!s.busy.empty()) return;
 
   switch (s.screen) {
-    case Screen::Downloads:
+    case Screen::Downloads: {
+      const int count = s.queue ? static_cast<int>(s.queue->snapshot().size()) : 0;
+      if (count > 0) {
+        if (s.download_index >= count) s.download_index = count - 1;
+        if (in.down) s.download_index = (s.download_index + 1) % count;
+        if (in.up) s.download_index = (s.download_index + count - 1) % count;
+        if (in.confirm) {
+          const std::vector<DownloadJob> jobs = s.queue->snapshot();
+          const DownloadJob& job = jobs[s.download_index];
+          if (job.state == JobState::Paused) {
+            s.queue->resume(job.id);
+          } else {
+            s.queue->pause(job.id);
+          }
+        }
+      }
       if (in.menu) {
         s.screen = Screen::Options;
         s.optionsIndex = 0;
       }
       break;
+    }
     case Screen::Options: {
       if (in.down) s.optionsIndex = (s.optionsIndex + 1) % kOptionsCount;
       if (in.up) s.optionsIndex = (s.optionsIndex + kOptionsCount - 1) % kOptionsCount;
@@ -310,12 +327,16 @@ void draw_downloads(AppState& s) {
     float y = min.y + 50;
     int shown = 0;
     for (const DownloadJob& job : jobs) {
-      if (shown++ >= 7) break;
-      text_at(ImVec2(min.x + 60, y), job.display_name.c_str(), theme::kText, g_font_body);
+      if (shown >= 7) break;
+      const bool selected = shown++ == s.download_index;
+      if (selected) theme::cursor(dl, ImVec2(min.x + 24, y + 2), 18.0f, theme::kAccent);
+      text_at(ImVec2(min.x + 60, y), job.display_name.c_str(),
+              selected ? theme::kAccent : theme::kText, g_font_body);
       const char* state_name = job_state_name(job.state);
-      const ImU32 state_color = job.state == JobState::Failed  ? IM_COL32(255, 107, 107, 255)
-                                : job.state == JobState::Done  ? IM_COL32(125, 216, 125, 255)
-                                                               : theme::kDim;
+      const ImU32 state_color = job.state == JobState::Failed   ? IM_COL32(255, 107, 107, 255)
+                                : job.state == JobState::Done   ? IM_COL32(125, 216, 125, 255)
+                                : job.state == JobState::Paused ? IM_COL32(125, 216, 255, 255)
+                                                                : theme::kDim;
       text_at(ImVec2(min.x + 60, y + 34), state_name, state_color, g_font_small);
 
       // progress bar
@@ -337,7 +358,13 @@ void draw_downloads(AppState& s) {
         std::snprintf(size_text, sizeof(size_text), "%lu.%lu MB",
                       job.done_bytes / (1024 * 1024), (job.done_bytes / (1024 * 100)) % 10);
       }
-      text_at(ImVec2(bar_min.x, y + 34), size_text, theme::kDim, g_font_small);
+      std::string meta = size_text;
+      const std::string speed = format_speed(job.speed_bps);
+      if (!speed.empty()) {
+        meta += "   " + speed;
+        if (job.eta_seconds > 0) meta += "   ETA " + format_eta(job.eta_seconds);
+      }
+      text_at(ImVec2(bar_min.x, y + 34), meta.c_str(), theme::kDim, g_font_small);
       if (job.state == JobState::Failed && !job.error.empty()) {
         text_at(ImVec2(min.x + 60, y + 58), job.error.c_str(), IM_COL32(255, 107, 107, 255),
                 g_font_small);

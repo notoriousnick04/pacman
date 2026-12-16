@@ -1,9 +1,9 @@
 # Pacman
 
 A private-use PKG store and downloader for jailbroken PS4 consoles, running as
-homebrew on the console itself. The first milestone is the app shell: a
-downloads screen, an options menu, and a self-updater that checks GitHub
-Releases and installs new versions through the console's own installer (BGFT).
+homebrew on the console itself: a downloads screen, an options menu, a GitHub
+self-updater, and a QR-code web setup page for pasting TorBox keys and PKG
+links from your phone.
 
 ```
 +------------------------------------------------------+
@@ -44,6 +44,25 @@ make pkg     # build/pacman.pkg (bootstraps PkgTool into tools/.cache on first r
 1. Copy `build/pacman.pkg` to the console (USB or FTP).
 2. Install it with GoldHEN's package installer.
 3. Launch **Pacman** from the home menu.
+
+## Web setup and downloads
+
+Options -> WEB SETUP shows a QR code. Scanning it opens a small page served by
+the console itself (`http://<ps4-ip>:8080/<token>/`, tokenized so other devices
+on the LAN cannot push downloads):
+
+- **TorBox API key** - saved to the config; the page only shows whether a key is set.
+- **Links** - one per line. They are queued immediately and downloaded by the
+  console, one at a time, with progress on the TV and on the page.
+
+`.pkg` downloads land in `/data/pkg/` (install-ready), everything else in
+`/data/pacman/downloads/`. A link is downloaded directly when it ends in
+`.pkg` or no TorBox key is set; otherwise it goes through TorBox
+(`createwebdownload` -> wait until ready -> `requestdl`). Torrents/magnets are
+not supported yet. Transfers write `<name>.part` and are renamed on success;
+quitting cancels the transfer and removes the partial file.
+
+The web server only runs while the app is open.
 
 ## Updates
 

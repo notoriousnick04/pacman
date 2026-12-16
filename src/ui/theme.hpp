@@ -19,12 +19,10 @@ extern const ImU32 kGhostRed;
 // Chunky bordered window box with drop shadow (pixel-rounded corners).
 void panel(ImDrawList* dl, ImVec2 min, ImVec2 max);
 
-// Filled pie with the mouth opening to the right. mouth is the half-angle
-// in radians.
-void pacman(ImDrawList* dl, ImVec2 center, float radius, float mouth);
-
-// Classic ghost: dome top, wavy feet, eyes.
-void ghost(ImDrawList* dl, ImVec2 top_center, float width, ImU32 body);
+// Pixel-art sprites: a 15x15 Pacman and a 15x16 ghost, drawn from a
+// low-res grid with each cell as a pixel_size square.
+void pacman_sprite(ImDrawList* dl, ImVec2 top_left, float pixel_size, ImU32 color);
+void ghost_sprite(ImDrawList* dl, ImVec2 top_left, float pixel_size, ImU32 body);
 
 // Right-pointing selection triangle.
 void cursor(ImDrawList* dl, ImVec2 pos, float size, ImU32 color);

@@ -212,7 +212,8 @@ void draw_header() {
   const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + 170);
   theme::panel(dl, min, max);
 
-  theme::pacman(dl, ImVec2(min.x + 62, (min.y + max.y) / 2), 26.0f, 0.5f);
+  theme::pacman_sprite(dl, ImVec2(min.x + 36, (min.y + max.y) / 2 - 30), 4.0f,
+                       theme::kAccent);
   text_at(ImVec2(min.x + 112, min.y + 30), "PACMAN", theme::kAccent, g_font_title);
 
   char version[32];
@@ -242,7 +243,7 @@ void draw_downloads(AppState& s) {
   theme::panel(dl, min, max);
 
   const float cx = vp->Pos.x + vp->Size.x / 2.0f;
-  theme::ghost(dl, ImVec2(cx, min.y + 120), 130.0f, theme::kGhostPink);
+  theme::ghost_sprite(dl, ImVec2(cx - 60, min.y + 100), 8.0f, theme::kGhostPink);
 
   centered_text(min.y + 360, "NO DOWNLOADS YET", theme::kText, g_font_title);
   centered_text(min.y + 430, "PASTING PKG LINKS ARRIVES IN v0.2", theme::kDim, g_font_body);

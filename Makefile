@@ -122,7 +122,9 @@ PREVIEW_BIN  := $(BUILD)/web_preview
 PREVIEW_SRCS := tests/host_web_preview.cpp $(wildcard src/core/*.cpp) third_party/cjson/cJSON.c \
                 src/platform/ps4/ps4_server.cpp
 
+.PHONY: preview
 preview: $(PREVIEW_BIN)
+	./$(PREVIEW_BIN)
 
 $(PREVIEW_BIN): $(PREVIEW_SRCS)
 	@mkdir -p $(dir $@)

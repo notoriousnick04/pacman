@@ -19,7 +19,7 @@ CFLAGS   := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
             -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -I src -I third_party/cjson
 CXXFLAGS := $(CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1 -include time.h
 LDFLAGS  := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
-            -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceHttp -lSceSsl $(TOOLCHAIN)/lib/crt1.o
+            -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceHttp -lSceSsl -lSceBgft -lSceAppInstUtil -lSceUserService $(TOOLCHAIN)/lib/crt1.o
 
 SRCS := $(shell find src -name '*.cpp' -not -path 'src/platform/host/*')
 OBJS := $(patsubst src/%.cpp,$(BUILD)/obj/%.o,$(SRCS))

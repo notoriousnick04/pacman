@@ -18,6 +18,7 @@ struct AppState {
   bool installStarted = false;
   bool quitRequested = false;
   std::string toast;
+  std::string modal;  // non-empty: modal message box
 };
 
 int run_app();

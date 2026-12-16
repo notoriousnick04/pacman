@@ -6,12 +6,13 @@
 #include <imgui_impl_sdl2.h>
 
 #include <atomic>
-#include <cstdarg>
 #include <cctype>
+#include <cstdarg>
 #include <cstdio>
 #include <signal.h>
 #include <thread>
 #include <unistd.h>
+#include <vector>
 
 #include "app_info.h"
 #include "core/bgft.hpp"
@@ -43,6 +44,7 @@ void install_crash_handlers() {
 constexpr int kWidth = 1920;
 constexpr int kHeight = 1080;
 constexpr int kOptionsCount = 3;
+constexpr float kMargin = 40.0f;
 
 const char* kOptions[kOptionsCount] = {
     "CHECK FOR UPDATES",
@@ -53,6 +55,17 @@ const char* kOptions[kOptionsCount] = {
 ImFont* g_font_small = nullptr;
 ImFont* g_font_body = nullptr;
 ImFont* g_font_title = nullptr;
+
+struct ToastEntry {
+  std::string text;
+  uint32_t until;
+};
+std::vector<ToastEntry> g_toasts;
+
+std::string upper(std::string s) {
+  for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  return s;
+}
 
 std::string config_path() { return std::string(app::kDataDir) + "/config.json"; }
 
@@ -99,9 +112,9 @@ bool poll_check(UpdateCheck& out) {
 void load_fonts(ImGuiIO& io) {
   const std::string path = find_asset("assets/fonts/pixel.ttf");
   app_log("font path: %s", path.c_str());
-  g_font_title = io.Fonts->AddFontFromFileTTF(path.c_str(), 40.0f);
-  g_font_body = io.Fonts->AddFontFromFileTTF(path.c_str(), 24.0f);
-  g_font_small = io.Fonts->AddFontFromFileTTF(path.c_str(), 16.0f);
+  g_font_title = io.Fonts->AddFontFromFileTTF(path.c_str(), 36.0f);
+  g_font_body = io.Fonts->AddFontFromFileTTF(path.c_str(), 22.0f);
+  g_font_small = io.Fonts->AddFontFromFileTTF(path.c_str(), 14.0f);
   if (!g_font_body) {
     app_log("font load failed, using default");
     g_font_body = io.Fonts->AddFontDefault();
@@ -144,9 +157,14 @@ void centered_text(float y, const char* text, ImU32 color, ImFont* font) {
 }
 
 void handle_input(AppState& s, const InputState& in, const HttpGetFn& http) {
+  if (!s.modal.empty()) {
+    if (in.confirm || in.back) s.modal.clear();
+    return;
+  }
+
   switch (s.screen) {
     case Screen::Downloads:
-      if (in.menu || in.confirm) {
+      if (in.menu) {
         s.screen = Screen::Options;
         s.optionsIndex = 0;
       }
@@ -163,7 +181,7 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http) {
         FlowAction action = options_activate(s);
         if (index == 1) config_save(s.config, config_path());
         if (action == FlowAction::CheckUpdates) {
-          s.toast = "CHECKING FOR UPDATES...";
+          s.toast = "Checking for updates...";
           start_check(http, s.config.updateRepo);
         }
       }
@@ -190,31 +208,50 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http) {
 void draw_header() {
   ImGuiViewport* vp = ImGui::GetMainViewport();
   ImDrawList* dl = ImGui::GetWindowDrawList();
-  theme::pacman(dl, ImVec2(vp->Pos.x + 100, vp->Pos.y + 102), 26.0f, 0.5f);
-  text_at(ImVec2(vp->Pos.x + 150, vp->Pos.y + 70), "PACMAN", theme::kYellow, g_font_title);
+  const ImVec2 min(vp->Pos.x + kMargin, vp->Pos.y + kMargin);
+  const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + 170);
+  theme::panel(dl, min, max);
+
+  theme::pacman(dl, ImVec2(min.x + 62, (min.y + max.y) / 2), 26.0f, 0.5f);
+  text_at(ImVec2(min.x + 112, min.y + 30), "PACMAN", theme::kAccent, g_font_title);
 
   char version[32];
   std::snprintf(version, sizeof(version), "v%s", app::kVersion);
   const float w = text_width(g_font_small, version);
-  text_at(ImVec2(vp->Pos.x + vp->Size.x - 70 - w, vp->Pos.y + 88), version, theme::kDim,
-          g_font_small);
+  text_at(ImVec2(max.x - 30 - w, min.y + 46), version, theme::kDim, g_font_small);
+}
+
+void draw_footer() {
+  ImGuiViewport* vp = ImGui::GetMainViewport();
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const ImVec2 min(vp->Pos.x + kMargin, vp->Pos.y + vp->Size.y - 190);
+  const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + vp->Size.y - kMargin);
+  theme::panel(dl, min, max);
+
+  const char* hint = "X SELECT    O BACK    OPTIONS MENU";
+  const float w = text_width(g_font_small, hint);
+  text_at(ImVec2(min.x + (max.x - min.x - w) / 2, (min.y + max.y - 14) / 2), hint,
+          theme::kDim, g_font_small);
 }
 
 void draw_downloads(AppState& s) {
   ImGuiViewport* vp = ImGui::GetMainViewport();
   ImDrawList* dl = ImGui::GetWindowDrawList();
+  const ImVec2 min(vp->Pos.x + kMargin, vp->Pos.y + 200);
+  const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + vp->Size.y - 230);
+  theme::panel(dl, min, max);
+
   const float cx = vp->Pos.x + vp->Size.x / 2.0f;
+  theme::ghost(dl, ImVec2(cx, min.y + 120), 130.0f, theme::kGhostPink);
 
-  theme::ghost(dl, ImVec2(cx, vp->Pos.y + 300), 140.0f, theme::kGhostPink);
-
-  centered_text(vp->Pos.y + 560, "NO DOWNLOADS YET", theme::kWhite, g_font_title);
-  centered_text(vp->Pos.y + 640, "PASTING PKG LINKS ARRIVES IN v0.2", theme::kDim, g_font_body);
+  centered_text(min.y + 360, "NO DOWNLOADS YET", theme::kText, g_font_title);
+  centered_text(min.y + 430, "PASTING PKG LINKS ARRIVES IN v0.2", theme::kDim, g_font_body);
 
   if (s.update.status == UpdateCheck::Status::Available) {
     char line[128];
     std::snprintf(line, sizeof(line), "UPDATE v%s AVAILABLE - OPTIONS > CHECK FOR UPDATES",
                   version_to_string(s.update.latest).c_str());
-    centered_text(vp->Pos.y + 720, line, theme::kYellow, g_font_body);
+    centered_text(min.y + 500, line, theme::kAccent, g_font_body);
   }
 }
 
@@ -227,32 +264,32 @@ void draw_options(AppState& s) {
   if (ImGui::Begin("##options", nullptr,
                    ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
                        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
-                       ImGuiWindowFlags_NoSavedSettings)) {
+                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground)) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 wp = ImGui::GetWindowPos();
     const ImVec2 ws = ImGui::GetWindowSize();
-    theme::maze_frame(dl, wp, ImVec2(wp.x + ws.x, wp.y + ws.y));
+    theme::panel(dl, wp, ImVec2(wp.x + ws.x, wp.y + ws.y));
 
     const float title_w = text_width(g_font_title, "OPTIONS");
-    text_at(ImVec2(wp.x + (ws.x - title_w) / 2, wp.y + 46), "OPTIONS", theme::kYellow,
+    text_at(ImVec2(wp.x + (ws.x - title_w) / 2, wp.y + 50), "OPTIONS", theme::kAccent,
             g_font_title);
 
     for (int i = 0; i < kOptionsCount; ++i) {
       const bool selected = (i == s.optionsIndex);
       const float y = wp.y + 160 + i * 84;
       if (selected) {
-        theme::pacman(dl, ImVec2(wp.x + 90, y + 14), 13.0f, 0.6f);
+        theme::cursor(dl, ImVec2(wp.x + 90, y), 18.0f, theme::kAccent);
       }
-      text_at(ImVec2(wp.x + 130, y), kOptions[i], selected ? theme::kYellow : theme::kWhite,
+      text_at(ImVec2(wp.x + 130, y - 4), kOptions[i], selected ? theme::kAccent : theme::kText,
               g_font_body);
       if (i == 1) {
         const char* value = s.config.skipUpdateCheck ? "[ON]" : "[OFF]";
-        text_at(ImVec2(wp.x + 130 + text_width(g_font_body, kOptions[i]) + 24, y), value,
-                theme::kYellow, g_font_body);
+        text_at(ImVec2(wp.x + 130 + text_width(g_font_body, kOptions[i]) + 24, y - 4), value,
+                theme::kAccent, g_font_body);
       }
     }
 
-    const char* hint = "X SELECT   O BACK";
+    const char* hint = "X SELECT    O BACK";
     const float hint_w = text_width(g_font_small, hint);
     text_at(ImVec2(wp.x + (ws.x - hint_w) / 2, wp.y + ws.y - 60), hint, theme::kDim,
             g_font_small);
@@ -269,45 +306,46 @@ void draw_update_dialog(AppState& s) {
   if (ImGui::Begin("##update", nullptr,
                    ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
                        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
-                       ImGuiWindowFlags_NoSavedSettings)) {
+                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground)) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 wp = ImGui::GetWindowPos();
     const ImVec2 ws = ImGui::GetWindowSize();
-    theme::maze_frame(dl, wp, ImVec2(wp.x + ws.x, wp.y + ws.y));
+    theme::panel(dl, wp, ImVec2(wp.x + ws.x, wp.y + ws.y));
 
     const float title_w = text_width(g_font_title, "UPDATE");
-    text_at(ImVec2(wp.x + (ws.x - title_w) / 2, wp.y + 46), "UPDATE", theme::kYellow,
+    text_at(ImVec2(wp.x + (ws.x - title_w) / 2, wp.y + 50), "UPDATE", theme::kAccent,
             g_font_title);
 
     if (s.installStarted) {
       const char* msg = "INSTALLING IN BACKGROUND...";
       const float w = text_width(g_font_body, msg);
-      text_at(ImVec2(wp.x + (ws.x - w) / 2, wp.y + 200), msg, theme::kYellow, g_font_body);
+      text_at(ImVec2(wp.x + (ws.x - w) / 2, wp.y + 200), msg, theme::kAccent, g_font_body);
     } else {
       char line[128];
       std::snprintf(line, sizeof(line), "NEW VERSION v%s AVAILABLE",
                     version_to_string(s.update.latest).c_str());
       float w = text_width(g_font_body, line);
-      text_at(ImVec2(wp.x + (ws.x - w) / 2, wp.y + 150), line, theme::kWhite, g_font_body);
+      text_at(ImVec2(wp.x + (ws.x - w) / 2, wp.y + 150), line, theme::kText, g_font_body);
 
       std::snprintf(line, sizeof(line), "YOU HAVE v%s", app::kVersion);
       w = text_width(g_font_body, line);
       text_at(ImVec2(wp.x + (ws.x - w) / 2, wp.y + 200), line, theme::kDim, g_font_body);
 
       const char* labels[2] = {"UPDATE NOW", "LATER"};
-      float widths[2] = {text_width(g_font_body, labels[0]), text_width(g_font_body, labels[1])};
+      const float widths[2] = {text_width(g_font_body, labels[0]),
+                               text_width(g_font_body, labels[1])};
       const float gap = 160.0f;
       const float total = widths[0] + widths[1] + gap;
       float x = wp.x + (ws.x - total) / 2;
       for (int i = 0; i < 2; ++i) {
         const bool selected = (i == s.dialogIndex);
-        if (selected) theme::pacman(dl, ImVec2(x - 34, wp.y + 300 + 14), 13.0f, 0.6f);
-        text_at(ImVec2(x, wp.y + 300), labels[i], selected ? theme::kYellow : theme::kWhite,
+        if (selected) theme::cursor(dl, ImVec2(x - 34, wp.y + 300), 18.0f, theme::kAccent);
+        text_at(ImVec2(x, wp.y + 296), labels[i], selected ? theme::kAccent : theme::kText,
                 g_font_body);
         x += widths[i] + gap;
       }
 
-      const char* hint = "LEFT/RIGHT CHOOSE   X SELECT   O BACK";
+      const char* hint = "LEFT/RIGHT CHOOSE    X SELECT    O BACK";
       const float hint_w = text_width(g_font_small, hint);
       text_at(ImVec2(wp.x + (ws.x - hint_w) / 2, wp.y + ws.y - 60), hint, theme::kDim,
               g_font_small);
@@ -316,24 +354,62 @@ void draw_update_dialog(AppState& s) {
   ImGui::End();
 }
 
-void draw_toast(AppState& s) {
-  if (s.toast.empty() || s.installStarted) return;
-  std::string upper = s.toast;
-  for (char& c : upper) c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
-  const std::string& shown = upper;
+void draw_toasts() {
+  if (g_toasts.empty()) return;
   ImGuiViewport* vp = ImGui::GetMainViewport();
-  ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + 60, vp->Pos.y + vp->Size.y - 170));
-  if (ImGui::Begin("##toast", nullptr,
-                   ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
-                       ImGuiWindowFlags_NoBackground)) {
+  float y = vp->Pos.y + 200;
+  for (const ToastEntry& t : g_toasts) {
+    const std::string shown = upper(t.text);
+    const float w = text_width(g_font_body, shown.c_str()) + 64;
+    const float h = 64;
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x - kMargin - w - 6, y));
+    if (ImGui::Begin("##toast", nullptr,
+                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+                         ImGuiWindowFlags_NoSavedSettings |
+                         ImGuiWindowFlags_NoFocusOnAppearing |
+                         ImGuiWindowFlags_NoBackground)) {
+      ImDrawList* dl = ImGui::GetWindowDrawList();
+      const ImVec2 wp = ImGui::GetWindowPos();
+      theme::panel(dl, wp, ImVec2(wp.x + w, wp.y + h));
+      text_at(ImVec2(wp.x + 32, wp.y + 20), shown.c_str(), theme::kAccent, g_font_body);
+    }
+    ImGui::End();
+    y += h + 16;
+  }
+}
+
+void draw_modal(AppState& s) {
+  if (s.modal.empty()) return;
+  ImGuiViewport* vp = ImGui::GetMainViewport();
+  ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x / 2, vp->Pos.y + vp->Size.y / 2),
+                         ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+  ImGui::SetNextWindowSize(ImVec2(1100, 360));
+
+  if (ImGui::Begin("##modal", nullptr,
+                   ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                       ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground)) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 wp = ImGui::GetWindowPos();
-    const float w = text_width(g_font_body, shown.c_str()) + 60;
-    const float h = 70;
-    dl->AddRectFilled(wp, ImVec2(wp.x + w, wp.y + h), theme::kBlack);
-    dl->AddRect(wp, ImVec2(wp.x + w, wp.y + h), theme::kYellow, 0, 0, 2.0f);
-    text_at(ImVec2(wp.x + 30, wp.y + (h - 24) / 2), shown.c_str(), theme::kYellow, g_font_body);
+    const ImVec2 ws = ImGui::GetWindowSize();
+    theme::panel(dl, wp, ImVec2(wp.x + ws.x, wp.y + ws.y));
+
+    const float title_w = text_width(g_font_title, "! MESSAGE !");
+    text_at(ImVec2(wp.x + (ws.x - title_w) / 2, wp.y + 46), "! MESSAGE !", theme::kAccent,
+            g_font_title);
+
+    const std::string shown = upper(s.modal);
+    ImGui::SetCursorScreenPos(ImVec2(wp.x + 70, wp.y + 140));
+    ImGui::PushTextWrapPos(wp.x + ws.x - 70);
+    ImGui::PushFont(g_font_body);
+    ImGui::TextUnformatted(shown.c_str());
+    ImGui::PopFont();
+    ImGui::PopTextWrapPos();
+
+    const char* hint = "X OK";
+    const float hint_w = text_width(g_font_small, hint);
+    text_at(ImVec2(wp.x + (ws.x - hint_w) / 2, wp.y + ws.y - 60), hint, theme::kDim,
+            g_font_small);
   }
   ImGui::End();
 }
@@ -349,20 +425,18 @@ void draw(AppState& s) {
                    ImGuiWindowFlags_NoBackground);
 
   ImDrawList* dl = ImGui::GetWindowDrawList();
-  theme::maze_frame(dl, ImVec2(vp->Pos.x + 30, vp->Pos.y + 30), ImVec2(vp->Pos.x + vp->Size.x - 30, vp->Pos.y + vp->Size.y - 30));
+  dl->AddRectFilled(vp->Pos, ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y),
+                    theme::kBg);
 
   draw_header();
   if (s.screen == Screen::Downloads) draw_downloads(s);
-
-  const char* hint = "X SELECT    O BACK    OPTIONS MENU";
-  const float hint_w = text_width(g_font_small, hint);
-  text_at(ImVec2(vp->Pos.x + (vp->Size.x - hint_w) / 2, vp->Pos.y + vp->Size.y - 90), hint,
-          theme::kDim, g_font_small);
+  draw_footer();
   ImGui::End();
 
   if (s.screen == Screen::Options) draw_options(s);
   if (s.screen == Screen::UpdateDialog) draw_update_dialog(s);
-  draw_toast(s);
+  draw_toasts();
+  draw_modal(s);
 }
 
 }  // namespace
@@ -426,8 +500,6 @@ int run_app() {
   int perf_frames = 0;
   uint32_t heartbeat_last = SDL_GetTicks();
   int heartbeat_frames = 0;
-  std::string last_toast;
-  uint32_t toast_deadline = 0;
 
   while (running) {
     const Uint32 frame_start = SDL_GetTicks();
@@ -444,7 +516,7 @@ int run_app() {
 
     if (startupCheckPending) {
       startupCheckPending = false;
-      state.toast = "CHECKING FOR UPDATES...";
+      state.toast = "Checking for updates...";
       start_check(http, state.config.updateRepo);
       dirty = true;
     }
@@ -463,15 +535,20 @@ int run_app() {
       dirty = true;
     }
 
-    // Toasts live 3 seconds; detect changes to (re)arm the timer.
-    if (state.toast != last_toast) {
-      last_toast = state.toast;
-      toast_deadline = SDL_GetTicks() + 3000;
-      dirty = true;
-    } else if (!state.toast.empty() && SDL_GetTicks() > toast_deadline) {
+    // New messages become floating toasts; each lives 3 seconds.
+    if (!state.toast.empty()) {
+      g_toasts.push_back({state.toast, SDL_GetTicks() + 3000});
+      if (g_toasts.size() > 3) g_toasts.erase(g_toasts.begin());
       state.toast.clear();
-      last_toast.clear();
       dirty = true;
+    }
+    for (auto it = g_toasts.begin(); it != g_toasts.end();) {
+      if (SDL_GetTicks() > it->until) {
+        it = g_toasts.erase(it);
+        dirty = true;
+      } else {
+        ++it;
+      }
     }
 
     if (dirty) {

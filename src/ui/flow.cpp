@@ -27,13 +27,13 @@ void apply_update_check(AppState& s, const UpdateCheck& result) {
       s.dialogIndex = 0;
       break;
     case UpdateCheck::Status::ManualRequired:
-      s.toast = "Update required manually: v" + version_to_string(result.latest);
+      s.modal = "Update required manually: v" + version_to_string(result.latest);
       break;
     case UpdateCheck::Status::UpToDate:
       s.toast = std::string("Already up to date (v") + app::kVersion + ")";
       break;
     case UpdateCheck::Status::Error:
-      s.toast = "Update check failed: " + result.error;
+      s.modal = "Update check failed: " + result.error;
       break;
     default:
       break;
@@ -62,6 +62,6 @@ void handle_install_result(AppState& s, const BgftResult& result) {
   if (result.ok) {
     s.toast = "Installing in background - closing";
   } else {
-    s.toast = "Install failed: " + result.message;
+    s.modal = "Install failed: " + result.message;
   }
 }

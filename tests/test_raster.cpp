@@ -58,3 +58,31 @@ TEST(clips_to_target_rect) {
   CHECK_EQ(px[0], 0xFFFFFFFFu);
   CHECK_EQ(px[3 * 4 + 3], 0u);  // outside clip
 }
+
+TEST(solid_slanted_triangle_scanline) {
+  uint32_t px[4 * 4] = {};
+  RasterTarget t{px, 4, 4, nullptr, 0, 0};
+  RasterVertex a{0, 0, 0, 0, 0xFFFF0000};
+  RasterVertex b{4, 2, 0, 0, 0xFFFF0000};
+  RasterVertex c{0, 4, 0, 0, 0xFFFF0000};
+  raster_triangle(a, b, c, t);
+  CHECK_EQ(px[0], 0xFFFF0000u);       // row 0: only x=0
+  CHECK_EQ(px[1], 0u);
+  CHECK_EQ(px[4], 0xFFFF0000u);       // row 1: x=0..2
+  CHECK_EQ(px[5], 0xFFFF0000u);
+  CHECK_EQ(px[6], 0xFFFF0000u);
+  CHECK_EQ(px[7], 0u);
+  CHECK_EQ(px[12], 0xFFFF0000u);      // row 3: only x=0
+  CHECK_EQ(px[13], 0u);
+}
+
+TEST(solid_triangles_take_the_fast_path) {
+  raster_stats_reset();
+  uint32_t px[4 * 4] = {};
+  RasterTarget t{px, 4, 4, nullptr, 0, 0};
+  RasterVertex a{0, 0, 0, 0, 0xFFFFFFFF};
+  RasterVertex b{4, 0, 0, 0, 0xFFFFFFFF};
+  RasterVertex c{0, 4, 0, 0, 0xFFFFFFFF};
+  raster_triangle(a, b, c, t);
+  CHECK_EQ(raster_stats().fast_triangles, 1ull);
+}

@@ -25,6 +25,6 @@ void raster_triangle(const RasterVertex& a, const RasterVertex& b, const RasterV
                      RasterTarget& target);
 
 // Cheap instrumentation for perf logs.
-struct RasterStats { unsigned long long triangles = 0; unsigned long long pixels = 0; };
+struct RasterStats { unsigned long long triangles = 0; unsigned long long pixels = 0; unsigned long long fast_triangles = 0; };
 RasterStats raster_stats();
 void raster_stats_reset();

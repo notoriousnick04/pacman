@@ -11,6 +11,14 @@ float edge(float ax, float ay, float bx, float by, float px, float py) {
   return (px - ax) * (by - ay) - (py - ay) * (bx - ax);
 }
 
+uint32_t multiply(uint32_t color, const uint8_t* texel) {
+  const uint32_t r = ((color >> 16) & 0xFF) * texel[0] / 255;
+  const uint32_t g = ((color >> 8) & 0xFF) * texel[1] / 255;
+  const uint32_t b = (color & 0xFF) * texel[2] / 255;
+  const uint32_t a = (color >> 24) * texel[3] / 255;
+  return (a << 24) | (r << 16) | (g << 8) | b;
+}
+
 uint32_t blend(uint32_t dst, uint32_t src) {
   const uint32_t sa = src >> 24;
   if (sa == 0) return dst;
@@ -27,6 +35,42 @@ uint32_t blend(uint32_t dst, uint32_t src) {
     return ((s * sa + d * da * inv / 255) / out_a) & 0xFF;
   };
   return (out_a << 24) | (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
+
+void fill_span(uint32_t* row, int x0, int x1, uint32_t color) {
+  if ((color >> 24) == 255) {
+    for (int x = x0; x <= x1; ++x) row[x] = color;
+  } else {
+    for (int x = x0; x <= x1; ++x) row[x] = blend(row[x], color);
+  }
+}
+
+// Span-fills a triangle whose color (and texture sample) is constant.
+void fill_solid_triangle(const RasterVertex& a, const RasterVertex& b, const RasterVertex& c,
+                         RasterTarget& t, uint32_t color, int minX, int maxX, int minY,
+                         int maxY) {
+  for (int y = minY; y < maxY; ++y) {
+    const float py = static_cast<float>(y) + 0.5f;
+    float lo = 1e30f, hi = -1e30f;
+    int n = 0;
+    auto cross = [&](const RasterVertex& p, const RasterVertex& q) {
+      if ((p.y <= py && q.y > py) || (q.y <= py && p.y > py)) {
+        const float x = p.x + (py - p.y) * (q.x - p.x) / (q.y - p.y);
+        lo = std::min(lo, x);
+        hi = std::max(hi, x);
+        ++n;
+      }
+    };
+    cross(a, b);
+    cross(b, c);
+    cross(c, a);
+    if (n < 2) continue;
+    int x0 = static_cast<int>(std::ceil(lo - 0.5f));
+    int x1 = static_cast<int>(std::floor(hi - 0.5f));
+    x0 = std::max(x0, minX);
+    x1 = std::min(x1, maxX - 1);
+    if (x0 <= x1) fill_span(t.pixels + static_cast<size_t>(y) * t.width, x0, x1, color);
+  }
 }
 
 }  // namespace
@@ -60,6 +104,25 @@ void raster_triangle(const RasterVertex& a, const RasterVertex& b, const RasterV
   if (minX >= maxX || minY >= maxY) return;
   ++g_stats.triangles;
 
+  const bool textured = t.tex && t.tex_w > 0 && t.tex_h > 0;
+  const bool constant_color = a.color == b.color && b.color == c.color;
+  const bool constant_uv =
+      !textured || (a.u == b.u && b.u == c.u && a.v == b.v && b.v == c.v);
+
+  if (constant_color && constant_uv) {
+    uint32_t color = a.color;
+    if (textured) {
+      int tx = static_cast<int>(a.u * static_cast<float>(t.tex_w));
+      int ty = static_cast<int>(a.v * static_cast<float>(t.tex_h));
+      tx = std::clamp(tx, 0, t.tex_w - 1);
+      ty = std::clamp(ty, 0, t.tex_h - 1);
+      color = multiply(color, t.tex + (static_cast<size_t>(ty) * t.tex_w + tx) * 4);
+    }
+    fill_solid_triangle(*v0, *v1, *v2, t, color, minX, maxX, minY, maxY);
+    ++g_stats.fast_triangles;
+    return;
+  }
+
   const float invArea = 1.0f / area;
 
   // Edge functions evaluated at the first pixel center, then stepped
@@ -90,7 +153,6 @@ void raster_triangle(const RasterVertex& a, const RasterVertex& b, const RasterV
   const float cb2 = static_cast<float>(v2->color & 0xFF);
   const float ca2 = static_cast<float>(v2->color >> 24);
 
-  const bool textured = t.tex && t.tex_w > 0 && t.tex_h > 0;
 
   for (int y = minY; y < maxY; ++y) {
     uint32_t* row = t.pixels + static_cast<size_t>(y) * t.width;

@@ -29,14 +29,14 @@ TEST(manual_required_does_not_open_dialog) {
   UpdateCheck u; u.status = UpdateCheck::Status::ManualRequired; u.latest = {9,0,0};
   apply_update_check(s, u);
   CHECK(s.screen == Screen::Options);
-  CHECK(s.toast.find("manual") != std::string::npos);
+  CHECK(s.modal.find("manual") != std::string::npos);
 }
 
-TEST(error_check_shows_toast) {
+TEST(error_check_opens_modal) {
   AppState s; s.screen = Screen::Options;
   UpdateCheck u; u.status = UpdateCheck::Status::Error; u.error = "connection refused";
   apply_update_check(s, u);
-  CHECK(s.toast.find("connection refused") != std::string::npos);
+  CHECK(s.modal.find("connection refused") != std::string::npos);
 }
 
 TEST(startup_check_never_opens_dialog) {
@@ -53,7 +53,7 @@ TEST(successful_install_sets_started) {
 TEST(failed_install_shows_error) {
   AppState s; handle_install_result(s, {false, (int)0x80990039, "Insufficient storage"});
   CHECK(!s.installStarted);
-  CHECK(s.toast.find("storage") != std::string::npos);
+  CHECK(s.modal.find("storage") != std::string::npos);
 }
 
 TEST(startup_error_shows_toast) {

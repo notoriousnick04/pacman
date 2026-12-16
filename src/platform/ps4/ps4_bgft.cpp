@@ -14,11 +14,17 @@
 #include "app_info.h"
 #include "core/log.hpp"
 
+// Exported by libSceBgft but missing from the SDK header.
+extern "C" int32_t sceBgftServiceInit(OrbisBgftInitParams* params);
+extern "C" int32_t sceBgftServiceDownloadRegisterTask(OrbisBgftDownloadParam* params,
+                                                     OrbisBgftTaskId* taskId);
+
 namespace {
 
 constexpr size_t kBgftHeapSize = 0x100000;
 
 bool g_initialized = false;
+bool g_public_api = false;  // else the ServiceInt backend
 void* g_heap = nullptr;
 std::string g_init_error;
 
@@ -99,14 +105,25 @@ bool ensure_bgft_init() {
   OrbisBgftInitParams params{};
   params.heap = g_heap;
   params.heapSize = kBgftHeapSize;
-  rv = sceBgftServiceIntInit(&params);
-  app_log("bgft: sceBgftServiceIntInit %s", hex(rv).c_str());
-  if (rv != 0 && rv != 0x80990001) {  // already initialized is fine
-    std::free(g_heap);
-    g_heap = nullptr;
-    g_init_error = "BGFT init failed " + hex(rv);
-    return false;
+
+  // The app-facing API is tried first; the ServiceInt backend is the
+  // fallback (different firmware generations gate them differently).
+  rv = sceBgftServiceInit(&params);
+  app_log("bgft: sceBgftServiceInit %s", hex(rv).c_str());
+  if (rv == 0 || rv == 0x80990001) {
+    g_public_api = true;
+  } else {
+    rv = sceBgftServiceIntInit(&params);
+    app_log("bgft: sceBgftServiceIntInit %s", hex(rv).c_str());
+    if (rv != 0 && rv != 0x80990001) {  // already initialized is fine
+      std::free(g_heap);
+      g_heap = nullptr;
+      g_init_error = "BGFT init failed " + hex(rv);
+      return false;
+    }
+    g_public_api = false;
   }
+  app_log("bgft: backend=%s", g_public_api ? "public" : "serviceint");
 
   g_initialized = true;
   return true;
@@ -142,7 +159,8 @@ BgftInstallFn make_platform_bgft() {
     params.packageSize = static_cast<uint32_t>(pkgSize);
 
     OrbisBgftTaskId task_id = -1;
-    int32_t rv = sceBgftServiceIntDownloadRegisterTask(&params, &task_id);
+    int32_t rv = g_public_api ? sceBgftServiceDownloadRegisterTask(&params, &task_id)
+                              : sceBgftServiceIntDownloadRegisterTask(&params, &task_id);
     app_log("bgft: register %s task=%d", hex(rv).c_str(), static_cast<int>(task_id));
     if (rv != 0 && rv != 0x80990088) {  // 0x80990088: already installed
       if (DebugRegisterFn debug = debug_register_fn()) {
@@ -159,7 +177,8 @@ BgftInstallFn make_platform_bgft() {
     if (rv != 0) return {false, rv, bgft_error_message(rv)};
     if (task_id == -1) return {false, 0, "BGFT returned no task id"};
 
-    rv = sceBgftServiceIntDownloadStartTask(task_id);
+    rv = g_public_api ? sceBgftServiceDownloadStartTask(task_id)
+                      : sceBgftServiceIntDownloadStartTask(task_id);
     app_log("bgft: start %s", hex(rv).c_str());
     if (rv != 0) {
       sceBgftServiceIntDownloadUnregisterTask(task_id);

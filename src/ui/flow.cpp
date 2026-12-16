@@ -49,6 +49,9 @@ void apply_startup_check(AppState& s, const UpdateCheck& result) {
     case UpdateCheck::Status::Error:
       s.toast = "Update check failed: " + result.error;
       break;
+    case UpdateCheck::Status::UpToDate:
+      s.toast.clear();  // drop the stale "checking..." message
+      break;
     default:
       break;
   }

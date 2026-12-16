@@ -97,8 +97,8 @@ InputState poll_input() {
         app_log("raw: joy button=%d", e.jbutton.button);
         // Raw DualShock layout when no game controller mapping exists.
         switch (e.jbutton.button) {
-          case 1: in.confirm = true; break;   // Cross
-          case 2: in.back = true; break;      // Circle
+          case 0: in.confirm = true; break;   // Cross
+          case 1: in.back = true; break;      // Circle
           case 3: in.menu = true; break;      // Triangle
           case 9: in.menu = true; break;      // Options
           default: break;

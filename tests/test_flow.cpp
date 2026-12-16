@@ -62,3 +62,10 @@ TEST(startup_error_shows_toast) {
   CHECK(s.toast.find("connection refused") != std::string::npos);
   CHECK(s.screen == Screen::Downloads);
 }
+
+TEST(startup_up_to_date_clears_checking_toast) {
+  AppState s; s.toast = "CHECKING FOR UPDATES...";
+  UpdateCheck u; u.status = UpdateCheck::Status::UpToDate; u.latest = {0,1,1};
+  apply_startup_check(s, u);
+  CHECK(s.toast.empty());
+}

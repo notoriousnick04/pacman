@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <cstdarg>
+#include <cctype>
 #include <cstdio>
 #include <signal.h>
 #include <thread>
@@ -162,6 +163,7 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http) {
         FlowAction action = options_activate(s);
         if (index == 1) config_save(s.config, config_path());
         if (action == FlowAction::CheckUpdates) {
+          s.toast = "CHECKING FOR UPDATES...";
           start_check(http, s.config.updateRepo);
         }
       }
@@ -316,6 +318,9 @@ void draw_update_dialog(AppState& s) {
 
 void draw_toast(AppState& s) {
   if (s.toast.empty() || s.installStarted) return;
+  std::string upper = s.toast;
+  for (char& c : upper) c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
+  const std::string& shown = upper;
   ImGuiViewport* vp = ImGui::GetMainViewport();
   ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + 60, vp->Pos.y + vp->Size.y - 170));
   if (ImGui::Begin("##toast", nullptr,
@@ -324,11 +329,11 @@ void draw_toast(AppState& s) {
                        ImGuiWindowFlags_NoBackground)) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 wp = ImGui::GetWindowPos();
-    const float w = text_width(g_font_body, s.toast.c_str()) + 60;
+    const float w = text_width(g_font_body, shown.c_str()) + 60;
     const float h = 70;
     dl->AddRectFilled(wp, ImVec2(wp.x + w, wp.y + h), theme::kBlack);
     dl->AddRect(wp, ImVec2(wp.x + w, wp.y + h), theme::kYellow, 0, 0, 2.0f);
-    text_at(ImVec2(wp.x + 30, wp.y + (h - 24) / 2), s.toast.c_str(), theme::kYellow, g_font_body);
+    text_at(ImVec2(wp.x + 30, wp.y + (h - 24) / 2), shown.c_str(), theme::kYellow, g_font_body);
   }
   ImGui::End();
 }
@@ -421,6 +426,8 @@ int run_app() {
   int perf_frames = 0;
   uint32_t heartbeat_last = SDL_GetTicks();
   int heartbeat_frames = 0;
+  std::string last_toast;
+  uint32_t toast_deadline = 0;
 
   while (running) {
     const Uint32 frame_start = SDL_GetTicks();
@@ -453,6 +460,17 @@ int run_app() {
       } else {
         apply_startup_check(state, async_result);
       }
+      dirty = true;
+    }
+
+    // Toasts live 3 seconds; detect changes to (re)arm the timer.
+    if (state.toast != last_toast) {
+      last_toast = state.toast;
+      toast_deadline = SDL_GetTicks() + 3000;
+      dirty = true;
+    } else if (!state.toast.empty() && SDL_GetTicks() > toast_deadline) {
+      state.toast.clear();
+      last_toast.clear();
       dirty = true;
     }
 

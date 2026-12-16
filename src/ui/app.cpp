@@ -189,7 +189,7 @@ void centered_text(float y, const char* text, ImU32 color, ImFont* font) {
 }
 
 void handle_input(AppState& s, const InputState& in, const HttpGetFn& http,
-                  const HttpDownloadFn& download, const InstallPkgFn& install) {
+                  const HttpDownloadFn& download) {
   if (!s.modal.empty()) {
     if (in.confirm || in.back) s.modal.clear();
     return;
@@ -562,7 +562,6 @@ int run_app() {
       make_platform_http(find_asset("assets/cacert.pem"), state.config.insecureTls);
   const HttpDownloadFn download =
       make_platform_download(find_asset("assets/cacert.pem"), state.config.insecureTls);
-  const InstallPkgFn install = make_platform_install_pkg();
 
   bool startupCheckPending = !state.config.skipUpdateCheck;
   bool running = true;
@@ -626,18 +625,10 @@ int run_app() {
       const int st = g_op_state.load();
       g_op_state = static_cast<int>(OpState::Idle);
       if (st == static_cast<int>(OpState::Downloaded)) {
-        state.busy = "INSTALLING UPDATE...";
-        BgftResult inst = install(g_op_path);
-        app_log("update op: install ok=%d code=0x%08X msg=%s", inst.ok ? 1 : 0,
-                static_cast<unsigned>(inst.code), inst.message.c_str());
         state.busy.clear();
-        if (inst.ok) {
-          state.toast = "Install started - closing";
-          state.installStarted = true;
-        } else {
-          state.modal = "Install failed: " + inst.message + "\nThe package is at " +
-                        g_op_path + " - Debug Settings > Package Installer can install it.";
-        }
+        state.modal = "Update v" + version_to_string(state.update.latest) +
+                      " downloaded to " + g_op_path +
+                      "\nInstall it from Debug Settings > Package Installer (source: HDD).";
       } else {
         state.busy.clear();
         state.modal = g_op_message;
@@ -668,7 +659,7 @@ int run_app() {
       ImGui::NewFrame();
 
       const Screen screen_before = state.screen;
-      handle_input(state, in, http, download, install);
+      handle_input(state, in, http, download);
       if (screen_before != state.screen) {
         app_log("screen: %d", static_cast<int>(state.screen));
       }

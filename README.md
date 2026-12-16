@@ -47,11 +47,14 @@ make pkg     # build/pacman.pkg (bootstraps PkgTool into tools/.cache on first r
 
 ## Updates
 
-The app checks `https://api.github.com/repos/notoriousnick04/pacman/releases/latest`
-(public, unauthenticated) and compares the release tag against its own version.
-When a newer release exists, Options -> Check for updates offers to install it:
-the console downloads and installs the new PKG itself through BGFT, the app
-exits, and you relaunch the updated version.
+The app fetches `https://raw.githubusercontent.com/notoriousnick04/pacman/main/update.json`
+(public, unauthenticated) and compares its version against the manifest's.
+When a newer release exists, Options -> Check for updates downloads the new
+PKG to `/data/pkg/` on the console. Install it from
+Debug Settings -> Package Installer (source: HDD), then relaunch.
+
+The console refuses the install service to sandboxed homebrew, so the
+installation itself stays manual - one tap in the system installer.
 
 Each release carries two assets:
 

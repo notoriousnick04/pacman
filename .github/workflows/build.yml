@@ -1,0 +1,50 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pkg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+
+      - name: OpenOrbis toolchain
+        run: |
+          mkdir -p "$HOME/opt/orbis"
+          curl -L -o /tmp/tc.tar.gz https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
+          tar -xzf /tmp/tc.tar.gz -C "$HOME/opt/orbis"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Host tests
+        run: make test
+
+      - name: Build PKG
+        run: make pkg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg
+          path: build/pacman.pkg
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          cp build/pacman.pkg "pacman-$TAG.pkg"
+          bash tools/gen_update_manifest.sh "$TAG" "pacman-$TAG.pkg" > update.json
+          gh release create "$TAG" "pacman-$TAG.pkg" update.json --repo "$GITHUB_REPOSITORY" --generate-notes

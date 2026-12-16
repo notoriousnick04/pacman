@@ -51,12 +51,23 @@ bool ensure_bgft_init() {
   if (g_initialized) return true;
   if (!g_init_error.empty()) return false;
 
-  // Fail-soft module loading: only BGFT (and UserService, for the user id)
-  // are needed to register an install task. Calling into a module that
-  // failed to load can hang the process, so availability is tracked.
+  // Same module set and order as the working homebrew reference. Loading is
+  // fail-soft: only BGFT (and UserService, for the user id) are needed to
+  // register a task. Calling into a module that failed to load can hang the
+  // process, so availability is tracked.
+  const bool syscore = load_module(ORBIS_SYSMODULE_INTERNAL_SYSCORE, "syscore");
+  const bool system_service =
+      load_module(ORBIS_SYSMODULE_INTERNAL_SYSTEM_SERVICE, "system service");
   const bool user_service = load_module(ORBIS_SYSMODULE_INTERNAL_USER_SERVICE, "user service");
+  const bool netctl = load_module(ORBIS_SYSMODULE_INTERNAL_NETCTL, "netctl");
+  const bool net = load_module(ORBIS_SYSMODULE_INTERNAL_NET, "net");
+  const bool http = load_module(ORBIS_SYSMODULE_INTERNAL_HTTP, "http");
+  const bool ssl = load_module(ORBIS_SYSMODULE_INTERNAL_SSL, "ssl");
   const bool app_inst_util = load_module(ORBIS_SYSMODULE_INTERNAL_APP_INST_UTIL, "app inst util");
   const bool bgft = load_module(ORBIS_SYSMODULE_INTERNAL_BGFT, "bgft");
+  const bool np_common = load_module(ORBIS_SYSMODULE_INTERNAL_NP_COMMON, "np common");
+  (void)syscore; (void)system_service; (void)netctl; (void)net; (void)http; (void)ssl;
+  (void)np_common;
   if (!bgft) {
     g_init_error = "BGFT system module is not available";
     return false;

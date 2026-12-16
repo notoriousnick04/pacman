@@ -115,3 +115,15 @@ test: $(TEST_BIN)
 $(TEST_BIN): $(TEST_SRCS) $(wildcard src/core/*.hpp) $(wildcard tests/*.hpp)
 	@mkdir -p $(dir $@)
 	$(HOST_CXX) $(HOST_CXXFLAGS) $(TEST_SRCS) -o $@
+
+# ---- Host web preview (no console needed) -------------------------------
+
+PREVIEW_BIN  := $(BUILD)/web_preview
+PREVIEW_SRCS := tests/host_web_preview.cpp $(wildcard src/core/*.cpp) third_party/cjson/cJSON.c \
+                src/platform/ps4/ps4_server.cpp
+
+preview: $(PREVIEW_BIN)
+
+$(PREVIEW_BIN): $(PREVIEW_SRCS)
+	@mkdir -p $(dir $@)
+	$(HOST_CXX) $(HOST_CXXFLAGS) -DPACMAN_HOST $(PREVIEW_SRCS) -o $@

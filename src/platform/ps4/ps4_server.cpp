@@ -10,7 +10,9 @@
 
 #include <cerrno>
 
+#ifndef PACMAN_HOST
 #include <orbis/NetCtl.h>
+#endif
 
 #include <atomic>
 #include <cstring>
@@ -161,11 +163,15 @@ void serve_loop() {
 }  // namespace
 
 std::string local_ip_address() {
+#ifdef PACMAN_HOST
+  return "127.0.0.1";
+#else
   OrbisNetCtlInfo info{};
   if (sceNetCtlInit() != 0) return "";
   const int32_t rv = sceNetCtlGetInfo(ORBIS_NET_CTL_INFO_IP_ADDRESS, &info);
   if (rv != 0) return "";
   return info.ip_address;
+#endif
 }
 
 bool start_web_server(uint16_t port, const std::string& token, WebSetupHandlers handlers,

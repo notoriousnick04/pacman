@@ -563,6 +563,7 @@ int run_app() {
   const HttpDownloadFn download =
       make_platform_download(find_asset("assets/cacert.pem"), state.config.insecureTls);
   const InstallPkgFn install = make_platform_install_pkg();
+  install_prewarm();
 
   bool startupCheckPending = !state.config.skipUpdateCheck;
   bool running = true;

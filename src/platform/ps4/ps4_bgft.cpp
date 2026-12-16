@@ -1,5 +1,6 @@
 #include "core/bgft.hpp"
 
+#include <orbis/AppInstUtil.h>
 #include <orbis/libkernel.h>
 
 #include <cstdio>
@@ -52,6 +53,15 @@ bool ensure_appinst() {
   if (g_ready) return true;
   if (!g_error.empty()) return false;
 
+  // The linked import is the app-facing route; it only works when called
+  // early on the main thread, which install_prewarm() does.
+  const int32_t linked = sceAppInstUtilInitialize();
+  app_log("install: linked sceAppInstUtilInitialize %s", hex(linked).c_str());
+  if (linked == 0 || linked == 0x80020002) {
+    g_ready = true;
+    return true;
+  }
+
   const int32_t handle = load_appinst();
   if (handle < 0) {
     g_error = "could not load the install service";
@@ -84,11 +94,14 @@ bool ensure_appinst() {
 
 }  // namespace
 
+void install_prewarm() { ensure_appinst(); }
+
 InstallPkgFn make_platform_install_pkg() {
   return [](const std::string& pkgPath) -> BgftResult {
     if (!ensure_appinst()) return {false, 0, g_error};
 
-    const int32_t rv = g_install_pkg(pkgPath.c_str(), nullptr);
+    const int32_t rv = g_install_pkg ? g_install_pkg(pkgPath.c_str(), nullptr)
+                                    : sceAppInstUtilAppInstallPkg(pkgPath.c_str(), nullptr);
     app_log("install: sceAppInstUtilAppInstallPkg %s", hex(rv).c_str());
     if (rv != 0) return {false, rv, bgft_error_message(rv)};
     return {true, 0, "install started"};

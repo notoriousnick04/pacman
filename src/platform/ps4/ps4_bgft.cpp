@@ -1,5 +1,7 @@
 #include "core/bgft.hpp"
 
+#include <orbis/Sysmodule.h>
+#include <orbis/_types/sysmodule.h>
 #include <orbis/libkernel.h>
 
 #include <cstdio>
@@ -17,11 +19,40 @@ std::string hex(int code) {
 
 using InitFn = int32_t (*)();
 using NativeInstallPkgFn = int32_t (*)(const char*, void*);
+using JailbreakFn = int (*)();
 
 InitFn g_init = nullptr;
 NativeInstallPkgFn g_install_pkg = nullptr;
 bool g_ready = false;
 std::string g_error;
+
+// Elevates the process with the same jailbreak helper ps4-ipi ships in
+// sce_module. Required before the install service can be loaded.
+bool elevate_process() {
+  static int state = 0;  // 0 untried, 1 ok, -1 failed
+  if (state != 0) return state > 0;
+  state = -1;
+
+  const int32_t bgft = sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_BGFT);
+  app_log("install: load bgft module = %s", hex(bgft).c_str());
+
+  const int32_t handle = sceKernelLoadStartModule("/app0/sce_module/libjbc.sprx", 0,
+                                                  nullptr, 0, nullptr, nullptr);
+  app_log("install: load libjbc.sprx = %s", hex(handle).c_str());
+  if (handle < 0) return false;
+
+  void* sym = nullptr;
+  if (sceKernelDlsym(handle, "Jailbreak", &sym) != 0 || !sym) {
+    app_log("install: Jailbreak symbol not found");
+    return false;
+  }
+  const int rv = reinterpret_cast<JailbreakFn>(sym)();
+  app_log("install: Jailbreak() = %d", rv);
+  if (rv != 0) return false;
+
+  state = 1;
+  return true;
+}
 
 // The install service library lives in different places depending on the
 // firmware and the caller's sandbox; try every plausible path.
@@ -51,6 +82,11 @@ int32_t load_appinst() {
 bool ensure_appinst() {
   if (g_ready) return true;
   if (!g_error.empty()) return false;
+
+  if (!elevate_process()) {
+    g_error = "could not elevate the process for installation";
+    return false;
+  }
 
   const int32_t handle = load_appinst();
   if (handle < 0) {

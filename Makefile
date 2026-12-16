@@ -54,10 +54,8 @@ PKG    := $(BUILD)/pacman.pkg
 
 PKG_DEPS := $(PKGDIR)/eboot.bin \
             $(PKGDIR)/sce_sys/param.sfo \
-            $(PKGDIR)/sce_sys/icon0.png \
-            $(PKGDIR)/sce_sys/about/right.sprx \
-            $(PKGDIR)/sce_module/libc.prx \
-            $(PKGDIR)/sce_module/libSceFios2.prx
+            $(PKGDIR)/sce_sys/icon0.png
+PKG_DEPS += $(patsubst pkg/%,$(PKGDIR)/%,$(shell find pkg -type f))
 
 ASSETS := $(filter-out assets/icon0.png,$(shell find assets -type f))
 PKG_DEPS += $(patsubst assets/%,$(PKGDIR)/assets/%,$(ASSETS))
@@ -93,11 +91,7 @@ $(PKGDIR)/sce_sys/icon0.png: assets/icon0.png
 	@mkdir -p $(dir $@)
 	cp $< $@
 
-$(PKGDIR)/sce_sys/about/right.sprx: pkg/sce_sys/about/right.sprx
-	@mkdir -p $(dir $@)
-	cp $< $@
-
-$(PKGDIR)/sce_module/%.prx: pkg/sce_module/%.prx
+$(PKGDIR)/%: pkg/%
 	@mkdir -p $(dir $@)
 	cp $< $@
 

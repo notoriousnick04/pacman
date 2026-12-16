@@ -110,24 +110,23 @@ bool poll_check(UpdateCheck& out) {
   return true;
 }
 
-// Update operation (download + install) runs on its own worker thread.
-enum class OpState { Idle, Running, Succeeded, Failed };
+// The PKG download runs on a worker thread; the install service is then
+// driven from the main thread (AppInstUtil crashes when called from a worker).
+enum class OpState { Idle, Running, Downloaded, Failed };
 std::thread g_op_thread;
 std::atomic<int> g_op_state{static_cast<int>(OpState::Idle)};
-std::atomic<int> g_op_phase{0};  // 0 download, 1 install
 std::atomic<unsigned long> g_op_bytes{0};
 std::string g_op_message;  // written before the state flips to a final value
 std::string g_op_path;
 
-void start_update_op(const HttpDownloadFn& download, const InstallPkgFn& install,
-                     const std::string& url, const std::string& dest_path) {
+void start_download(const HttpDownloadFn& download, const std::string& url,
+                    const std::string& dest_path) {
   if (g_op_thread.joinable()) return;
   g_op_state = static_cast<int>(OpState::Running);
-  g_op_phase = 0;
   g_op_bytes = 0;
   g_op_path = dest_path;
   app_log("update op: starting download of %s", url.c_str());
-  g_op_thread = std::thread([download, install, url, dest_path]() {
+  g_op_thread = std::thread([download, url, dest_path]() {
     app_log("update op: thread running");
     HttpDownloadResult dl = download(url, dest_path, [](unsigned long done, unsigned long) {
       g_op_bytes = done;
@@ -138,12 +137,7 @@ void start_update_op(const HttpDownloadFn& download, const InstallPkgFn& install
       g_op_state = static_cast<int>(OpState::Failed);
       return;
     }
-    g_op_phase = 1;
-    BgftResult inst = install(dest_path);
-    app_log("update op: install ok=%d code=0x%08X msg=%s", inst.ok ? 1 : 0,
-            static_cast<unsigned>(inst.code), inst.message.c_str());
-    g_op_message = inst.ok ? "Install started - closing" : "Install failed: " + inst.message;
-    g_op_state = static_cast<int>(inst.ok ? OpState::Succeeded : OpState::Failed);
+    g_op_state = static_cast<int>(OpState::Downloaded);
   });
 }
 
@@ -242,7 +236,7 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http,
                                  version_to_string(s.update.latest) + ".pkg";
         mkdir("/data/pkg", 0777);
         s.busy = "DOWNLOADING UPDATE...";
-        start_update_op(download, install, s.update.pkgUrl, dest);
+        start_download(download, s.update.pkgUrl, dest);
       }
       break;
   }
@@ -615,37 +609,39 @@ int run_app() {
       dirty = true;
     }
 
-    // Update operation progress and completion.
+    // Download progress, then install from the main thread.
     if (g_op_state.load() == static_cast<int>(OpState::Running)) {
-      static int last_phase = -1;
       static unsigned long last_bytes = 0;
-      const int phase = g_op_phase.load();
       const unsigned long bytes = g_op_bytes.load();
-      if (phase != last_phase || bytes != last_bytes) {
-        last_phase = phase;
+      if (bytes != last_bytes) {
         last_bytes = bytes;
         char text[128];
-        if (phase == 0) {
-          std::snprintf(text, sizeof(text), "DOWNLOADING UPDATE... %.1f MB",
-                        static_cast<double>(bytes) / (1024.0 * 1024.0));
-        } else {
-          std::snprintf(text, sizeof(text), "INSTALLING UPDATE...");
-        }
+        std::snprintf(text, sizeof(text), "DOWNLOADING UPDATE... %.1f MB",
+                      static_cast<double>(bytes) / (1024.0 * 1024.0));
         state.busy = text;
         dirty = true;
       }
     } else if (g_op_thread.joinable()) {
       g_op_thread.join();
       const int st = g_op_state.load();
-      state.busy.clear();
-      if (st == static_cast<int>(OpState::Succeeded)) {
-        state.toast = g_op_message;
-        state.installStarted = true;
-      } else {
-        state.modal = g_op_message + "\nThe package was saved to " + g_op_path +
-                      " - you can install it from Debug Settings > Package Installer.";
-      }
       g_op_state = static_cast<int>(OpState::Idle);
+      if (st == static_cast<int>(OpState::Downloaded)) {
+        state.busy = "INSTALLING UPDATE...";
+        BgftResult inst = install(g_op_path);
+        app_log("update op: install ok=%d code=0x%08X msg=%s", inst.ok ? 1 : 0,
+                static_cast<unsigned>(inst.code), inst.message.c_str());
+        state.busy.clear();
+        if (inst.ok) {
+          state.toast = "Install started - closing";
+          state.installStarted = true;
+        } else {
+          state.modal = "Install failed: " + inst.message + "\nThe package is at " +
+                        g_op_path + " - Debug Settings > Package Installer can install it.";
+        }
+      } else {
+        state.busy.clear();
+        state.modal = g_op_message;
+      }
       dirty = true;
     }
 

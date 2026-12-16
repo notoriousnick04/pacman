@@ -1,0 +1,23 @@
+#pragma once
+#include <string>
+#include <vector>
+
+#include "core/config.hpp"
+#include "core/update.hpp"
+#include "ui/input.hpp"
+
+enum class Screen { Downloads, Options, UpdateDialog };
+
+struct AppState {
+  Config config;
+  Screen screen = Screen::Downloads;
+  int optionsIndex = 0;
+  int dialogIndex = 0;
+  UpdateCheck update;
+  bool userInitiatedCheck = false;
+  bool installStarted = false;
+  bool quitRequested = false;
+  std::string toast;
+};
+
+int run_app();

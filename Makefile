@@ -17,12 +17,15 @@ LD  := ld.lld
 
 CFLAGS   := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
             -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -I src -I third_party/cjson
-CXXFLAGS := $(CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1 -include time.h
+CXXFLAGS := $(CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1 -include time.h \
+            -I third_party/imgui -I third_party/imgui/backends -I $(TOOLCHAIN)/include/SDL2
 LDFLAGS  := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
-            -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceHttp -lSceSsl -lSceBgft -lSceAppInstUtil -lSceUserService $(TOOLCHAIN)/lib/crt1.o
+            -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceHttp -lSceSsl -lSceBgft -lSceAppInstUtil -lSceUserService -lSDL2 -lSceAudioOut -lScePad -lSceVideoOut -lSceSysmodule -lSceCommonDialog -lSceNet -lSceNetCtl $(TOOLCHAIN)/lib/crt1.o
 
 SRCS := $(shell find src -name '*.cpp' -not -path 'src/platform/host/*')
-OBJS := $(patsubst src/%.cpp,$(BUILD)/obj/%.o,$(SRCS))
+OBJS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(SRCS))
+IMGUI_SRCS := $(wildcard third_party/imgui/*.cpp) $(filter-out third_party/imgui/backends/imgui_impl_sdlrenderer2.cpp,$(wildcard third_party/imgui/backends/*.cpp))
+IMGUI_OBJS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(IMGUI_SRCS))
 CSRCS := $(shell find src third_party -name '*.c')
 COBJS := $(patsubst %.c,$(BUILD)/obj/%.o,$(CSRCS))
 
@@ -30,11 +33,11 @@ COBJS := $(patsubst %.c,$(BUILD)/obj/%.o,$(CSRCS))
 
 ps4: $(BUILD)/pacman.elf
 
-$(BUILD)/pacman.elf: $(OBJS) $(COBJS)
+$(BUILD)/pacman.elf: $(OBJS) $(IMGUI_OBJS) $(COBJS)
 	@mkdir -p $(dir $@)
 	$(LD) $^ -o $@ $(LDFLAGS)
 
-$(BUILD)/obj/%.o: src/%.cpp
+$(BUILD)/obj/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
@@ -100,7 +103,7 @@ clean:
 
 HOST_CXX      ?= g++
 HOST_CXXFLAGS := -std=c++17 -Wall -Wextra -I src -I tests -I third_party/cjson
-TEST_SRCS     := $(wildcard tests/*.cpp) $(wildcard src/core/*.cpp) $(wildcard src/platform/host/*.cpp) $(wildcard third_party/cjson/*.c)
+TEST_SRCS     := $(wildcard tests/*.cpp) $(wildcard src/core/*.cpp) src/ui/raster.cpp $(wildcard src/platform/host/*.cpp) $(wildcard third_party/cjson/*.c)
 TEST_BIN      := $(BUILD)/run_tests
 
 test: $(TEST_BIN)

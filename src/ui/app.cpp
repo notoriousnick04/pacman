@@ -17,7 +17,6 @@
 #include <vector>
 
 #include "app_info.h"
-#include "core/bgft.hpp"
 #include "core/config.hpp"
 #include "core/http.hpp"
 #include "core/speed_meter.hpp"
@@ -475,11 +474,7 @@ void draw_update_dialog(AppState& s) {
     text_at(ImVec2(wp.x + (ws.x - title_w) / 2, wp.y + 50), "UPDATE", theme::kAccent,
             g_font_title);
 
-    if (s.installStarted) {
-      const char* msg = "INSTALLING IN BACKGROUND...";
-      const float w = text_width(g_font_body, msg);
-      text_at(ImVec2(wp.x + (ws.x - w) / 2, wp.y + 200), msg, theme::kAccent, g_font_body);
-    } else {
+    {
       char line[128];
       std::snprintf(line, sizeof(line), "NEW VERSION v%s AVAILABLE",
                     version_to_string(s.update.latest).c_str());
@@ -722,7 +717,7 @@ int run_app() {
     app_log("web: %s", server_error.c_str());
     state.toast = "Web setup unavailable: " + server_error;
   }
-  start_worker(queue, request, download, ca_bundle, state.config.insecureTls);
+  start_worker(queue, request, download);
 
   bool startupCheckPending = !state.config.skipUpdateCheck;
   bool running = true;
@@ -901,10 +896,6 @@ int run_app() {
     }
 
     if (state.quitRequested) running = false;
-    if (state.installStarted) {
-      SDL_Delay(3000);
-      running = false;
-    }
   }
 
   app_log("loop exited");

@@ -11,10 +11,7 @@ extern const ImU32 kShadow;
 extern const ImU32 kAccent;
 extern const ImU32 kText;
 extern const ImU32 kDim;
-extern const ImU32 kPellet;
 extern const ImU32 kGhostPink;
-extern const ImU32 kGhostCyan;
-extern const ImU32 kGhostRed;
 
 // Chunky bordered window box with drop shadow (pixel-rounded corners).
 void panel(ImDrawList* dl, ImVec2 min, ImVec2 max);

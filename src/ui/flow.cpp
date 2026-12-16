@@ -65,12 +65,3 @@ void apply_startup_check(AppState& s, const UpdateCheck& result) {
       break;
   }
 }
-
-void handle_install_result(AppState& s, const BgftResult& result) {
-  s.installStarted = result.ok;
-  if (result.ok) {
-    s.toast = "Installing in background - closing";
-  } else {
-    s.modal = "Install failed: " + result.message;
-  }
-}

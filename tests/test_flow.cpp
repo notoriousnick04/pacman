@@ -50,17 +50,6 @@ TEST(startup_check_never_opens_dialog) {
   CHECK(s.screen == Screen::Downloads);
 }
 
-TEST(successful_install_sets_started) {
-  AppState s; handle_install_result(s, {true, 0, "install started"});
-  CHECK(s.installStarted);
-}
-
-TEST(failed_install_shows_error) {
-  AppState s; handle_install_result(s, {false, (int)0x80990039, "Insufficient storage"});
-  CHECK(!s.installStarted);
-  CHECK(s.modal.find("storage") != std::string::npos);
-}
-
 TEST(startup_error_shows_toast) {
   AppState s; UpdateCheck u; u.status = UpdateCheck::Status::Error; u.error = "connection refused";
   apply_startup_check(s, u);

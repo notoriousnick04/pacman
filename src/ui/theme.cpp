@@ -13,10 +13,7 @@ const ImU32 kShadow = IM_COL32(8, 8, 20, 255);
 const ImU32 kAccent = IM_COL32(255, 210, 63, 255);
 const ImU32 kText = IM_COL32(240, 236, 220, 255);
 const ImU32 kDim = IM_COL32(140, 146, 180, 255);
-const ImU32 kPellet = IM_COL32(255, 184, 151, 255);
 const ImU32 kGhostPink = IM_COL32(255, 184, 255, 255);
-const ImU32 kGhostCyan = IM_COL32(0, 255, 255, 255);
-const ImU32 kGhostRed = IM_COL32(255, 0, 0, 255);
 
 namespace {
 

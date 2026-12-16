@@ -16,7 +16,6 @@ struct AppState {
   int dialogIndex = 0;
   UpdateCheck update;
   bool userInitiatedCheck = false;
-  bool installStarted = false;
   bool quitRequested = false;
   std::string web_token;
   std::string web_url;

@@ -229,10 +229,7 @@ void worker_loop() {
 
 }  // namespace
 
-bool start_worker(DownloadQueue& queue, HttpRequestFn request, HttpDownloadFn download,
-                  std::string ca_bundle_path, bool insecure) {
-  (void)ca_bundle_path;
-  (void)insecure;
+bool start_worker(DownloadQueue& queue, HttpRequestFn request, HttpDownloadFn download) {
   if (g_worker_thread.joinable()) return true;
   g_queue = &queue;
   g_request = std::move(request);

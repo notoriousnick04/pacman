@@ -5,7 +5,10 @@
 #include <netinet/in.h>
 #include <poll.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
+
+#include <cerrno>
 
 #include <orbis/NetCtl.h>
 
@@ -53,12 +56,23 @@ void redirect(int fd, const std::string& location) {
 }
 
 void handle_client(int fd) {
+  // Explicitly blocking with a receive timeout: a silent client (browser
+  // preconnect, port scanner) must not wedge the server thread.
+  const int flags = fcntl(fd, F_GETFL, 0);
+  fcntl(fd, F_SETFL, flags & ~O_NONBLOCK);
+  timeval tv{5, 0};
+  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+
   std::string data;
   char buf[4096];
   size_t head_end = std::string::npos;
   while (head_end == std::string::npos && data.size() < kMaxHead) {
     const ssize_t n = recv(fd, buf, sizeof(buf), 0);
-    if (n <= 0) return;
+    if (n <= 0) {
+      if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) continue;
+      return;
+    }
     data.append(buf, static_cast<size_t>(n));
     head_end = data.find("\r\n\r\n");
   }
@@ -84,7 +98,10 @@ void handle_client(int fd) {
   std::string body = data.substr(head_end + 4);
   while (body.size() < content_length) {
     const ssize_t n = recv(fd, buf, sizeof(buf), 0);
-    if (n <= 0) break;
+    if (n <= 0) {
+      if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) continue;
+      break;
+    }
     body.append(buf, static_cast<size_t>(n));
   }
   body.resize(std::min(body.size(), content_length));

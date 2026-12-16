@@ -74,3 +74,8 @@ TEST(startup_up_to_date_clears_checking_toast) {
   apply_startup_check(s, u);
   CHECK(s.toast.empty());
 }
+
+TEST(options_list_matches_flow_indices) {
+  CHECK_EQ(kOptionsCount, 4);
+  CHECK_EQ(std::string(kOptions[1]), std::string("WEB SETUP"));
+}

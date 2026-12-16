@@ -46,24 +46,33 @@ const char* job_state_name(JobState state) {
   return "?";
 }
 
-std::string filename_from_url(const std::string& url) {
-  std::string path = url;
-  const size_t query = path.find_first_of("?#");
-  if (query != std::string::npos) path = path.substr(0, query);
-  const size_t slash = path.find_last_of('/');
-  std::string segment = slash == std::string::npos ? path : path.substr(slash + 1);
-  segment = percent_decode(segment);
-  const size_t inner = segment.find_last_of("/\\");
-  if (inner != std::string::npos) segment = segment.substr(inner + 1);
+std::string sanitize_filename(const std::string& raw) {
+  const size_t slash = raw.find_last_of("/\\");
+  const std::string base = slash == std::string::npos ? raw : raw.substr(slash + 1);
 
   std::string name;
-  for (char c : segment) {
+  for (char c : base) {
     const bool safe = std::isalnum(static_cast<unsigned char>(c)) || c == '.' || c == '_' ||
                       c == '-' || c == ' ';
     name += safe ? c : '_';
   }
   if (name.empty() || name == "." || name == "..") return "download.bin";
   return name;
+}
+
+std::string filename_from_url(const std::string& url) {
+  std::string path = url;
+  const size_t query = path.find_first_of("?#");
+  if (query != std::string::npos) path = path.substr(0, query);
+  const size_t slash = path.find_last_of('/');
+  const std::string segment =
+      percent_decode(slash == std::string::npos ? path : path.substr(slash + 1));
+  return sanitize_filename(segment);
+}
+
+std::string destination_dir(const std::string& name, const std::string& pkg_dir,
+                            const std::string& downloads_dir) {
+  return is_package_filename(name) ? pkg_dir : downloads_dir;
 }
 
 bool is_package_filename(const std::string& name) {
@@ -90,13 +99,25 @@ DownloadQueue::DownloadQueue(std::string pkg_dir, std::string downloads_dir)
 int DownloadQueue::submit(const std::string& source_url, const std::string& torbox_key) {
   const std::string name = filename_from_url(source_url);
   std::lock_guard<std::mutex> lock(mutex_);
+
+  // Claimed paths of in-flight jobs count as taken, and so does an existing
+  // ".part" from an interrupted transfer.
+  std::vector<std::string> claimed;
+  claimed.reserve(jobs_.size());
+  for (const DownloadJob& job : jobs_) claimed.push_back(job.save_path);
+  auto taken = [&claimed](const std::string& p) {
+    if (std::filesystem::exists(p) || std::filesystem::exists(p + ".part")) return true;
+    for (const std::string& c : claimed) {
+      if (c == p) return true;
+    }
+    return false;
+  };
+
   DownloadJob job;
   job.source_url = source_url;
   job.display_name = name;
   job.torbox_key = torbox_key;
-  const std::string& dir = is_package_filename(name) ? pkg_dir_ : downloads_dir_;
-  job.save_path = unique_path(
-      dir, name, [](const std::string& p) { return std::filesystem::exists(p); });
+  job.save_path = unique_path(destination_dir(name, pkg_dir_, downloads_dir_), name, taken);
   job.id = next_id_++;
   jobs_.push_back(job);
   return job.id;
@@ -132,3 +153,20 @@ void DownloadQueue::update(int id, const std::function<void(DownloadJob&)>& fn) 
 void DownloadQueue::cancel() { cancel_ = true; }
 
 bool DownloadQueue::cancelled() const { return cancel_.load(); }
+
+void DownloadQueue::prepare_directories() {
+  for (const std::string& dir : {pkg_dir_, downloads_dir_}) {
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+      const std::string path = entry.path().string();
+      const std::string name = entry.path().filename().string();
+      if (name.size() > 5 && name.compare(name.size() - 5, 5, ".part") == 0) {
+        std::filesystem::remove(path, ec);
+      }
+    }
+  }
+}
+
+const std::string& DownloadQueue::pkg_dir() const { return pkg_dir_; }
+const std::string& DownloadQueue::downloads_dir() const { return downloads_dir_; }

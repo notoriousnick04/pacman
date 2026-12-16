@@ -2,6 +2,13 @@
 
 #include "app_info.h"
 
+const char* const kOptions[kOptionsCount] = {
+    "CHECK FOR UPDATES",
+    "WEB SETUP",
+    "SKIP CHECK ON STARTUP",
+    "ABOUT",
+};
+
 FlowAction options_activate(AppState& s) {
   switch (s.optionsIndex) {
     case 0:

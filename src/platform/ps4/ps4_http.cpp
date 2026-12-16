@@ -265,6 +265,23 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
       return res;
     }
 
+    int32_t status = 0;
+    if (sceHttpGetStatusCode(r.req, &status) < 0 || status < 200 || status >= 300) {
+      res.error = "HTTP " + std::to_string(status);
+      close_request(r);
+      return res;
+    }
+
+    size_t expected = 0;
+    {
+      int32_t length_type = 0;
+      size_t length = 0;
+      if (sceHttpGetResponseContentLength(r.req, &length_type, &length) == 0 &&
+          length_type == 0) {
+        expected = length;
+      }
+    }
+
     FILE* f = std::fopen(destPath.c_str(), "wb");
     if (!f) {
       res.error = "cannot open " + destPath;
@@ -290,6 +307,7 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
     }
     std::fclose(f);
     if (n < 0 && res.error.empty()) res.error = "sceHttpReadData failed " + hex(n);
+    if (res.error.empty() && expected > 0 && done != expected) res.error = "truncated transfer";
     if (!res.error.empty()) std::remove(destPath.c_str());
 
     close_request(r);

@@ -1,6 +1,7 @@
 #include "harness.hpp"
 #include "core/download_queue.hpp"
 #include <filesystem>
+#include <fstream>
 #include <set>
 
 TEST(filename_from_url_cases) {
@@ -52,4 +53,38 @@ TEST(update_and_cancel) {
   CHECK(!q.cancelled());
   q.cancel();
   CHECK(q.cancelled());
+}
+
+TEST(same_basename_gets_distinct_paths) {
+  DownloadQueue q("/p", "/d");
+  q.submit("https://host1/update.pkg", "");
+  q.submit("https://host2/update.pkg", "");
+  auto jobs = q.snapshot();
+  CHECK(jobs[0].save_path != jobs[1].save_path);
+}
+
+TEST(prepare_directories_creates_and_cleans) {
+  auto root = std::filesystem::temp_directory_path() / "pacman_prep";
+  std::filesystem::remove_all(root);
+  std::filesystem::create_directories(root / "pkg");
+  std::filesystem::create_directories(root / "dl");
+  std::ofstream(root / "pkg" / "stale.pkg.part");
+  std::ofstream(root / "pkg" / "keep.pkg");
+  DownloadQueue q((root / "pkg").string(), (root / "dl").string());
+  q.prepare_directories();
+  CHECK(std::filesystem::exists(root / "pkg"));
+  CHECK(std::filesystem::exists(root / "dl"));
+  CHECK(!std::filesystem::exists(root / "pkg" / "stale.pkg.part"));
+  CHECK(std::filesystem::exists(root / "pkg" / "keep.pkg"));
+}
+
+TEST(sanitizes_remote_names) {
+  CHECK_EQ(sanitize_filename("../../config.json"), std::string("config.json"));
+  CHECK_EQ(sanitize_filename("folder/file.pkg"), std::string("file.pkg"));
+  CHECK_EQ(sanitize_filename(""), std::string("download.bin"));
+}
+
+TEST(routes_by_final_name) {
+  CHECK_EQ(destination_dir("game.pkg", "/data/pkg", "/data/dl"), std::string("/data/pkg"));
+  CHECK_EQ(destination_dir("movie.mp4", "/data/pkg", "/data/dl"), std::string("/data/dl"));
 }

@@ -20,8 +20,15 @@ struct DownloadJob {
   std::string torbox_key;
 };
 
+// Basename + character whitelist; "download.bin" when nothing is left.
+std::string sanitize_filename(const std::string& raw);
+
 // Sanitized file name from a URL ("download.bin" when there is none).
 std::string filename_from_url(const std::string& url);
+
+// The directory a finished file belongs to (.pkg goes to pkg_dir).
+std::string destination_dir(const std::string& name, const std::string& pkg_dir,
+                            const std::string& downloads_dir);
 
 // Case-insensitive ".pkg" check.
 bool is_package_filename(const std::string& name);
@@ -45,6 +52,12 @@ class DownloadQueue {
 
   void cancel();
   bool cancelled() const;
+
+  // Creates both directories and removes stale ".part" files (crashed runs).
+  void prepare_directories();
+
+  const std::string& pkg_dir() const;
+  const std::string& downloads_dir() const;
 
  private:
   std::string pkg_dir_;

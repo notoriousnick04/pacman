@@ -26,11 +26,6 @@ std::string lower(std::string s) {
   return s;
 }
 
-std::string dir_of(const std::string& path) {
-  const size_t slash = path.find_last_of('/');
-  return slash == std::string::npos ? "" : path.substr(0, slash);
-}
-
 void set_failed(DownloadQueue& queue, int id, const std::string& message) {
   queue.update(id, [&](DownloadJob& j) {
     j.state = JobState::Failed;
@@ -104,6 +99,7 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
 
   TorBoxList list;
   bool ready = false;
+  std::string last_poll_error;
   for (int attempt = 0; attempt < kPollAttempts; ++attempt) {
     if (queue.cancelled()) {
       set_failed(queue, job.id, "cancelled");
@@ -114,16 +110,27 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
     HttpResult list_res =
         g_request(std::string(torbox_base()) + "/webdl/mylist?id=" + std::to_string(web_id),
                   list_opts);
-    if (list_res.ok() && torbox_parse_mylist(list_res.body, web_id, list, error) &&
-        torbox_files_ready(list)) {
-      ready = true;
-      break;
+    if (list_res.ok()) {
+      if (torbox_parse_mylist(list_res.body, web_id, list, error) && torbox_files_ready(list)) {
+        ready = true;
+        break;
+      }
+      last_poll_error = error;
+    } else {
+      last_poll_error = list_res.error.empty() ? "HTTP " + std::to_string(list_res.status)
+                                              : list_res.error;
+      if (list_res.status == 401 || list_res.status == 403) {
+        set_failed(queue, job.id, "TorBox: " + last_poll_error);
+        return;
+      }
     }
     if (attempt == 0) app_log("worker: waiting for TorBox to prepare item %ld", web_id);
     usleep(kPollSeconds * 1000 * 1000);
   }
   if (!ready) {
-    set_failed(queue, job.id, "TorBox: timed out waiting for the download");
+    set_failed(queue, job.id,
+               "TorBox: timed out waiting for the download" +
+                   (last_poll_error.empty() ? "" : " (" + last_poll_error + ")"));
     return;
   }
 
@@ -151,10 +158,14 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
       return;
     }
 
-    const std::string dir = dir_of(job.save_path);
+    // Remote-supplied name: reduce it to a safe basename, and route by the
+    // final extension so TorBox-delivered .pkg files stay install-ready.
+    const std::string name = sanitize_filename(file.name.empty() ? "torbox-file" : file.name);
+    const std::string dir = destination_dir(name, queue.pkg_dir(), queue.downloads_dir());
     const std::string dest = unique_path(
-        dir, file.name.empty() ? "torbox-file" : file.name,
-        [](const std::string& p) { return std::filesystem::exists(p); });
+        dir, name, [](const std::string& p) {
+          return std::filesystem::exists(p) || std::filesystem::exists(p + ".part");
+        });
     app_log("worker: file %s -> %s", file.name.c_str(), dest.c_str());
     if (!transfer(queue, job.id, url, dest, offset)) return;
     offset += file.size;

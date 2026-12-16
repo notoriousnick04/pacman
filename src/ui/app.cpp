@@ -255,7 +255,6 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http,
         }
         const std::string dest = std::string("/data/pkg/pacman-v") +
                                  version_to_string(s.update.latest) + ".pkg";
-        mkdir("/data/pkg", 0777);
         s.busy = "DOWNLOADING UPDATE...";
         start_download(download, s.update.pkgUrl, dest);
       }
@@ -371,14 +370,14 @@ void draw_web_setup(AppState& s) {
     return;
   }
 
-  const float qr_size = 460.0f;
-  const ImVec2 qr_pos(cx - qr_size / 2, min.y + 130);
+  const float qr_size = 440.0f;
+  const ImVec2 qr_pos(cx - qr_size / 2, min.y + 90);
   draw_qr(dl, s.web_url, qr_pos, qr_size, theme::kShadow, theme::kBorder);
 
   const float url_w = text_width(g_font_small, s.web_url.c_str());
-  text_at(ImVec2(cx - url_w / 2, qr_pos.y + qr_size + 40), s.web_url.c_str(), theme::kAccent,
+  text_at(ImVec2(cx - url_w / 2, qr_pos.y + qr_size + 60), s.web_url.c_str(), theme::kAccent,
           g_font_small);
-  centered_text(qr_pos.y + qr_size + 80, "O BACK", theme::kDim, g_font_small);
+  centered_text(qr_pos.y + qr_size + 90, "O BACK", theme::kDim, g_font_small);
 }
 
 void draw_options(AppState& s) {
@@ -408,7 +407,7 @@ void draw_options(AppState& s) {
       }
       text_at(ImVec2(wp.x + 130, y - 4), kOptions[i], selected ? theme::kAccent : theme::kText,
               g_font_body);
-      if (i == 1) {
+      if (i == 2) {
         const char* value = s.config.skipUpdateCheck ? "[ON]" : "[OFF]";
         text_at(ImVec2(wp.x + 130 + text_width(g_font_body, kOptions[i]) + 24, y - 4), value,
                 theme::kAccent, g_font_body);
@@ -653,6 +652,7 @@ int run_app() {
   const HttpDownloadFn download = make_platform_download(ca_bundle, state.config.insecureTls);
 
   DownloadQueue queue("/data/pkg", std::string(app::kDataDir) + "/downloads");
+  queue.prepare_directories();
   state.queue = &queue;
   g_key_set_snapshot = !state.config.torboxApiKey.empty();
 

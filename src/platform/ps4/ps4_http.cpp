@@ -50,14 +50,27 @@ std::vector<std::vector<char>> g_caData;    // owns the PEM text
 std::vector<SceHttpsData> g_caRecords;
 std::vector<const SceHttpsData*> g_caList;  // what sceHttpsLoadCert gets
 
+// These exports exist in libSceHttp but the SDK headers declare them
+// incompletely, so they are resolved by name through the linked stub
+// (RTLD_DEFAULT), which the loader binds to the real system functions.
+template <typename Fn>
+Fn resolve_http_fn(const char* name) {
+  static_assert(sizeof(Fn) > 0, "function pointer type required");
+  void* sym = dlsym(RTLD_DEFAULT, name);
+  return reinterpret_cast<Fn>(sym);
+}
+
 using SetRecvTimeoutFn = int (*)(int32_t, uint32_t);
+using SetHeaderMaxSizeFn = int (*)(int32_t, size_t);
 
 SetRecvTimeoutFn recv_timeout_fn() {
-  static SetRecvTimeoutFn fn = []() -> SetRecvTimeoutFn {
-    void* lib = dlopen("/system/common/lib/libSceHttp.sprx", RTLD_LAZY);
-    if (!lib) return nullptr;
-    return reinterpret_cast<SetRecvTimeoutFn>(dlsym(lib, "sceHttpSetRecvTimeOut"));
-  }();
+  static SetRecvTimeoutFn fn = resolve_http_fn<SetRecvTimeoutFn>("sceHttpSetRecvTimeOut");
+  return fn;
+}
+
+SetHeaderMaxSizeFn header_max_size_fn() {
+  static SetHeaderMaxSizeFn fn =
+      resolve_http_fn<SetHeaderMaxSizeFn>("sceHttpSetResponseHeaderMaxSize");
   return fn;
 }
 
@@ -182,6 +195,13 @@ bool open_request(const std::string& url, const std::string& caBundlePath, bool 
   sceHttpSetResolveTimeOut(r.tmpl, kTimeoutUsec);
   if (SetRecvTimeoutFn set_recv_timeout = recv_timeout_fn()) {
     set_recv_timeout(r.tmpl, kTimeoutUsec);
+  }
+  if (SetHeaderMaxSizeFn set_header_max = header_max_size_fn()) {
+    // GitHub's release download redirect sends ~6.6 KB of headers.
+    const int32_t rv = set_header_max(r.tmpl, 32 * 1024);
+    app_log("http: response header max size set: %s", hex(rv).c_str());
+  } else {
+    app_log("http: sceHttpSetResponseHeaderMaxSize not resolved");
   }
   if (insecure) {
     sceHttpsDisableOption(r.tmpl, kHttpsFlagCnCheck | kHttpsFlagVerifyError);

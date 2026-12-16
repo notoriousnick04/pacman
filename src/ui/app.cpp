@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <cctype>
+#include <mutex>
 #include <cstdarg>
 #include <cstdio>
 #include <signal.h>
@@ -21,6 +22,9 @@
 #include "core/http.hpp"
 #include "core/log.hpp"
 #include "core/update.hpp"
+#include "core/web_form.hpp"
+#include "platform/ps4/ps4_server.hpp"
+#include "platform/ps4/ps4_worker.hpp"
 #include "ui/flow.hpp"
 #include "ui/input.hpp"
 #include "ui/qr.hpp"
@@ -63,6 +67,17 @@ struct ToastEntry {
   uint32_t until;
 };
 std::vector<ToastEntry> g_toasts;
+
+// The web server thread never touches AppState: it posts commands here and
+// the UI thread applies them (avoids racing on our strings).
+enum class WebCommandKind { SetKey, SubmitLinks };
+struct WebCommand {
+  WebCommandKind kind;
+  std::string value;
+};
+std::mutex g_web_mutex;
+std::vector<WebCommand> g_web_commands;
+std::atomic<bool> g_key_set_snapshot{false};
 
 std::string upper(std::string s) {
   for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
@@ -632,10 +647,48 @@ int run_app() {
   state.config = config_load(config_path());
   app_log("config loaded, repo=%s skip=%d", state.config.updateRepo.c_str(),
            state.config.skipUpdateCheck ? 1 : 0);
-  const HttpGetFn http =
-      make_platform_http(find_asset("assets/cacert.pem"), state.config.insecureTls);
-  const HttpDownloadFn download =
-      make_platform_download(find_asset("assets/cacert.pem"), state.config.insecureTls);
+  const std::string ca_bundle = find_asset("assets/cacert.pem");
+  const HttpGetFn http = make_platform_http(ca_bundle, state.config.insecureTls);
+  const HttpRequestFn request = make_platform_request(ca_bundle, state.config.insecureTls);
+  const HttpDownloadFn download = make_platform_download(ca_bundle, state.config.insecureTls);
+
+  DownloadQueue queue("/data/pkg", std::string(app::kDataDir) + "/downloads");
+  state.queue = &queue;
+  g_key_set_snapshot = !state.config.torboxApiKey.empty();
+
+  char token[16];
+  std::snprintf(token, sizeof(token), "%08x",
+                static_cast<unsigned>(SDL_GetTicks() ^ reinterpret_cast<uintptr_t>(&state)));
+  state.web_token = token;
+  const std::string ip = local_ip_address();
+  state.web_url = ip.empty() ? "" : "http://" + ip + ":8080/" + state.web_token + "/";
+
+  WebSetupHandlers handlers;
+  handlers.set_key = [](const std::string& key) {
+    std::lock_guard<std::mutex> lock(g_web_mutex);
+    g_web_commands.push_back({WebCommandKind::SetKey, key});
+  };
+  handlers.submit_links = [](const std::string& links) {
+    std::lock_guard<std::mutex> lock(g_web_mutex);
+    g_web_commands.push_back({WebCommandKind::SubmitLinks, links});
+  };
+  handlers.key_set = [] { return g_key_set_snapshot.load(); };
+  handlers.queue_rows_html = [&queue] {
+    std::string rows;
+    for (const DownloadJob& job : queue.snapshot()) {
+      rows += "<tr><td>" + html_escape(job.display_name) + "</td><td class=\"state\">" +
+              job_state_name(job.state) + "</td><td>" + std::to_string(job.total_bytes) +
+              "</td></tr>";
+    }
+    return rows;
+  };
+
+  std::string server_error;
+  if (!start_web_server(8080, state.web_token, handlers, server_error)) {
+    app_log("web: %s", server_error.c_str());
+    state.toast = "Web setup unavailable: " + server_error;
+  }
+  start_worker(queue, request, download, ca_bundle, state.config.insecureTls);
 
   bool startupCheckPending = !state.config.skipUpdateCheck;
   bool running = true;
@@ -652,6 +705,41 @@ int run_app() {
     const Uint32 frame_start = SDL_GetTicks();
     InputState in = poll_input();
     if (in.quit) running = false;
+
+    {
+      std::vector<WebCommand> commands;
+      {
+        std::lock_guard<std::mutex> lock(g_web_mutex);
+        commands.swap(g_web_commands);
+      }
+      for (const WebCommand& command : commands) {
+        if (command.kind == WebCommandKind::SetKey) {
+          state.config.torboxApiKey = command.value;
+          config_save(state.config, config_path());
+          g_key_set_snapshot = true;
+          state.toast = "TorBox key saved";
+        } else {
+          int count = 0;
+          size_t pos = 0;
+          while (pos < command.value.size()) {
+            size_t eol = command.value.find('\n', pos);
+            std::string line = command.value.substr(
+                pos, eol == std::string::npos ? std::string::npos : eol - pos);
+            const size_t b = line.find_first_not_of(" \t\r");
+            const size_t e = line.find_last_not_of(" \t\r");
+            line = b == std::string::npos ? "" : line.substr(b, e - b + 1);
+            if (!line.empty()) {
+              queue.submit(line, state.config.torboxApiKey);
+              ++count;
+            }
+            if (eol == std::string::npos) break;
+            pos = eol + 1;
+          }
+          state.toast = std::to_string(count) + " link(s) queued";
+        }
+        dirty = true;
+      }
+    }
 
     const bool any_input = in.up || in.down || in.left || in.right || in.confirm ||
                            in.back || in.menu;
@@ -787,6 +875,11 @@ int run_app() {
 
   app_log("loop exited");
   if (g_check_thread.joinable()) g_check_thread.join();
+
+  app_log("stopping services");
+  stop_worker();
+  stop_web_server();
+  app_log("services stopped");
 
   app_log("shutdown: begin");
   soft_renderer_shutdown();

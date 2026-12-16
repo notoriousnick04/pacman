@@ -15,26 +15,32 @@ CC  := clang
 CXX := clang++
 LD  := ld.lld
 
-CFLAGS   := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -std=c++17 \
-            -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -I src
-CXXFLAGS := $(CFLAGS) -isystem $(TOOLCHAIN)/include/c++/v1
+CFLAGS   := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
+            -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -I src -I third_party/cjson
+CXXFLAGS := $(CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1 -include time.h
 LDFLAGS  := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
             -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ $(TOOLCHAIN)/lib/crt1.o
 
 SRCS := $(shell find src -name '*.cpp')
 OBJS := $(patsubst src/%.cpp,$(BUILD)/obj/%.o,$(SRCS))
+CSRCS := $(shell find src third_party -name '*.c')
+COBJS := $(patsubst %.c,$(BUILD)/obj/%.o,$(CSRCS))
 
 .PHONY: ps4 pkg test clean
 
 ps4: $(BUILD)/pacman.elf
 
-$(BUILD)/pacman.elf: $(OBJS)
+$(BUILD)/pacman.elf: $(OBJS) $(COBJS)
 	@mkdir -p $(dir $@)
 	$(LD) $^ -o $@ $(LDFLAGS)
 
 $(BUILD)/obj/%.o: src/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(BUILD)/obj/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
 
 # ---- PKG packaging -----------------------------------------------------
 

@@ -1,0 +1,198 @@
+#include "platform/ps4/ps4_worker.hpp"
+
+#include <unistd.h>
+
+#include <cctype>
+#include <cstdio>
+#include <filesystem>
+#include <thread>
+#include <vector>
+
+#include "core/log.hpp"
+#include "core/torbox.hpp"
+
+namespace {
+
+std::thread g_worker_thread;
+DownloadQueue* g_queue = nullptr;
+HttpRequestFn g_request;
+HttpDownloadFn g_download;
+
+constexpr int kPollSeconds = 3;
+constexpr int kPollAttempts = 100;  // ~5 minutes
+
+std::string lower(std::string s) {
+  for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  return s;
+}
+
+std::string dir_of(const std::string& path) {
+  const size_t slash = path.find_last_of('/');
+  return slash == std::string::npos ? "" : path.substr(0, slash);
+}
+
+void set_failed(DownloadQueue& queue, int id, const std::string& message) {
+  queue.update(id, [&](DownloadJob& j) {
+    j.state = JobState::Failed;
+    j.error = message;
+  });
+  app_log("worker: job %d failed: %s", id, message.c_str());
+}
+
+bool transfer(DownloadQueue& queue, int id, const std::string& url, const std::string& dest,
+              unsigned long offset) {
+  const std::string part = dest + ".part";
+  HttpDownloadResult res = g_download(
+      url, part,
+      [&](unsigned long done, unsigned long) {
+        queue.update(id, [&](DownloadJob& j) {
+          j.state = JobState::Downloading;
+          j.done_bytes = offset + done;
+        });
+      },
+      [&] { return queue.cancelled(); });
+  if (!res.ok) {
+    std::remove(part.c_str());
+    set_failed(queue, id, res.error);
+    return false;
+  }
+  if (std::rename(part.c_str(), dest.c_str()) != 0) {
+    std::remove(part.c_str());
+    set_failed(queue, id, "could not rename the finished file");
+    return false;
+  }
+  return true;
+}
+
+void process_job(DownloadQueue& queue, DownloadJob job) {
+  const std::string lower_url = lower(job.source_url);
+  if (lower_url.rfind("magnet:", 0) == 0 ||
+      (lower_url.size() > 8 && lower_url.compare(lower_url.size() - 8, 8, ".torrent") == 0)) {
+    set_failed(queue, job.id, "torrents are not supported yet");
+    return;
+  }
+
+  const bool direct =
+      is_package_filename(filename_from_url(job.source_url)) || job.torbox_key.empty();
+  if (direct) {
+    app_log("worker: direct download %s -> %s", job.source_url.c_str(), job.save_path.c_str());
+    if (transfer(queue, job.id, job.source_url, job.save_path, 0)) {
+      queue.update(job.id, [](DownloadJob& j) { j.state = JobState::Done; });
+    }
+    return;
+  }
+
+  // TorBox web download: create, wait until ready, then fetch each file.
+  HttpRequestOptions create_opts;
+  create_opts.method = "POST";
+  create_opts.headers = {{"Authorization", "Bearer " + job.torbox_key},
+                         {"Content-Type", "application/x-www-form-urlencoded"}};
+  create_opts.body = torbox_create_body(job.source_url);
+  HttpResult res = g_request(std::string(torbox_base()) + "/webdl/createwebdownload", create_opts);
+  if (!res.ok()) {
+    set_failed(queue, job.id,
+               "TorBox: " + (res.error.empty() ? "HTTP " + std::to_string(res.status) : res.error));
+    return;
+  }
+  long web_id = 0;
+  std::string error;
+  if (!torbox_parse_create(res.body, web_id, error)) {
+    set_failed(queue, job.id, "TorBox: " + error);
+    return;
+  }
+  app_log("worker: TorBox item %ld created for %s", web_id, job.source_url.c_str());
+
+  TorBoxList list;
+  bool ready = false;
+  for (int attempt = 0; attempt < kPollAttempts; ++attempt) {
+    if (queue.cancelled()) {
+      set_failed(queue, job.id, "cancelled");
+      return;
+    }
+    HttpRequestOptions list_opts;
+    list_opts.headers = {{"Authorization", "Bearer " + job.torbox_key}};
+    HttpResult list_res =
+        g_request(std::string(torbox_base()) + "/webdl/mylist?id=" + std::to_string(web_id),
+                  list_opts);
+    if (list_res.ok() && torbox_parse_mylist(list_res.body, web_id, list, error) &&
+        torbox_files_ready(list)) {
+      ready = true;
+      break;
+    }
+    if (attempt == 0) app_log("worker: waiting for TorBox to prepare item %ld", web_id);
+    usleep(kPollSeconds * 1000 * 1000);
+  }
+  if (!ready) {
+    set_failed(queue, job.id, "TorBox: timed out waiting for the download");
+    return;
+  }
+
+  queue.update(job.id, [&](DownloadJob& j) {
+    j.total_bytes = list.total_size;
+    j.done_bytes = 0;
+    j.state = JobState::Downloading;
+  });
+
+  unsigned long offset = 0;
+  for (const TorBoxFile& file : list.files) {
+    if (queue.cancelled()) {
+      set_failed(queue, job.id, "cancelled");
+      return;
+    }
+    HttpRequestOptions dl_opts;
+    dl_opts.headers = {{"Authorization", "Bearer " + job.torbox_key}};
+    HttpResult dl_res = g_request(std::string(torbox_base()) + "/webdl/requestdl?web_id=" +
+                                      std::to_string(web_id) + "&file_id=" +
+                                      std::to_string(file.id),
+                                  dl_opts);
+    std::string url;
+    if (!dl_res.ok() || !torbox_parse_requestdl(dl_res.body, url, error)) {
+      set_failed(queue, job.id, "TorBox: " + (error.empty() ? "could not get a link" : error));
+      return;
+    }
+
+    const std::string dir = dir_of(job.save_path);
+    const std::string dest = unique_path(
+        dir, file.name.empty() ? "torbox-file" : file.name,
+        [](const std::string& p) { return std::filesystem::exists(p); });
+    app_log("worker: file %s -> %s", file.name.c_str(), dest.c_str());
+    if (!transfer(queue, job.id, url, dest, offset)) return;
+    offset += file.size;
+  }
+
+  queue.update(job.id, [](DownloadJob& j) { j.state = JobState::Done; });
+}
+
+void worker_loop() {
+  app_log("worker: started");
+  while (!g_queue->cancelled()) {
+    DownloadJob job;
+    if (!g_queue->next_queued(job)) {
+      usleep(200 * 1000);
+      continue;
+    }
+    app_log("worker: job %d %s", job.id, job.display_name.c_str());
+    process_job(*g_queue, job);
+  }
+  app_log("worker: stopped");
+}
+
+}  // namespace
+
+bool start_worker(DownloadQueue& queue, HttpRequestFn request, HttpDownloadFn download,
+                  std::string ca_bundle_path, bool insecure) {
+  (void)ca_bundle_path;
+  (void)insecure;
+  if (g_worker_thread.joinable()) return true;
+  g_queue = &queue;
+  g_request = std::move(request);
+  g_download = std::move(download);
+  g_worker_thread = std::thread(worker_loop);
+  return true;
+}
+
+void stop_worker() {
+  if (g_queue) g_queue->cancel();
+  if (g_worker_thread.joinable()) g_worker_thread.join();
+  app_log("worker: joined");
+}

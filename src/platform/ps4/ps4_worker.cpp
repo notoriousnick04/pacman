@@ -45,20 +45,31 @@ void set_failed(DownloadQueue& queue, int id, const std::string& message) {
 bool transfer(DownloadQueue& queue, int id, const std::string& url, const std::string& dest,
               unsigned long offset, SpeedMeter& meter) {
   const std::string part = dest + ".part";
-  HttpDownloadResult res = g_download(
-      url, part,
-      [&](unsigned long done, unsigned long total) {
-        speed_meter_update(meter, done, now_ms());
-        const unsigned long speed = meter.speed_bps;
-        queue.update(id, [&](DownloadJob& j) {
-          j.state = JobState::Downloading;
-          j.done_bytes = offset + done;
-          if (total > 0) j.total_bytes = total;
-          j.speed_bps = speed;
-          j.eta_seconds = eta_seconds(j.total_bytes, j.done_bytes, speed);
-        });
-      },
-      [&] { return queue.cancelled() || queue.pause_requested(id); });
+  auto attempt = [&]() {
+    return g_download(
+        url, part,
+        [&](unsigned long done, unsigned long total) {
+          speed_meter_update(meter, done, now_ms());
+          const unsigned long speed = meter.speed_bps;
+          queue.update(id, [&](DownloadJob& j) {
+            j.state = JobState::Downloading;
+            j.done_bytes = offset + done;
+            if (total > 0) j.total_bytes = total;
+            j.speed_bps = speed;
+            j.eta_seconds = eta_seconds(j.total_bytes, j.done_bytes, speed);
+          });
+        },
+        [&] { return queue.cancelled() || queue.pause_requested(id); });
+  };
+
+  HttpDownloadResult res = attempt();
+  // An expired or Range-hostile link cannot resume: restart once from zero.
+  if (!res.ok && res.error == "server does not support resume" &&
+      !queue.cancelled() && !queue.pause_requested(id)) {
+    app_log("worker: resume refused, restarting %s from scratch", dest.c_str());
+    std::remove(part.c_str());
+    res = attempt();
+  }
 
   if (!res.ok) {
     if (queue.pause_requested(id)) {

@@ -227,6 +227,9 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http,
             s.queue->resume(job.id);
           } else {
             s.queue->pause(job.id);
+            s.toast = job.torbox_key.empty()
+                          ? "Paused"
+                          : "Paused - TorBox links expire after ~3 hours, resume before then";
           }
         }
       }
@@ -337,7 +340,11 @@ void draw_downloads(AppState& s) {
                                 : job.state == JobState::Done   ? IM_COL32(125, 216, 125, 255)
                                 : job.state == JobState::Paused ? IM_COL32(125, 216, 255, 255)
                                                                 : theme::kDim;
-      text_at(ImVec2(min.x + 60, y + 34), state_name, state_color, g_font_small);
+      std::string state_line = state_name;
+      if (job.state == JobState::Paused && !job.torbox_key.empty()) {
+        state_line += " - LINK EXPIRES AFTER ~3 HRS";
+      }
+      text_at(ImVec2(min.x + 60, y + 34), state_line.c_str(), state_color, g_font_small);
 
       // progress bar
       const ImVec2 bar_min(min.x + 420, y + 12);

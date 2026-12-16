@@ -363,15 +363,16 @@ void draw_toasts() {
     const float w = text_width(g_font_body, shown.c_str()) + 64;
     const float h = 64;
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x - kMargin - w - 6, y));
+    ImGui::SetNextWindowSize(ImVec2(w, h));
     if (ImGui::Begin("##toast", nullptr,
-                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-                         ImGuiWindowFlags_NoSavedSettings |
+                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings |
                          ImGuiWindowFlags_NoFocusOnAppearing |
                          ImGuiWindowFlags_NoBackground)) {
       ImDrawList* dl = ImGui::GetWindowDrawList();
       const ImVec2 wp = ImGui::GetWindowPos();
       theme::panel(dl, wp, ImVec2(wp.x + w, wp.y + h));
-      text_at(ImVec2(wp.x + 32, wp.y + 20), shown.c_str(), theme::kAccent, g_font_body);
+      text_at(ImVec2(wp.x + 32, wp.y + (h - 22) / 2), shown.c_str(), theme::kAccent,
+              g_font_body);
     }
     ImGui::End();
     y += h + 16;

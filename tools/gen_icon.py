@@ -1,25 +1,47 @@
 #!/usr/bin/env python3
-"""Generate a 512x512 Pacman icon PNG with no dependencies."""
+"""Generate the 512x512 Pacman app icon (pixel-art, no dependencies)."""
 import math
 import struct
 import sys
 import zlib
 
 W = H = 512
-CX = CY = W / 2.0
-RADIUS = 224.0
-MOUTH = math.radians(28)
-BG = (18, 18, 28, 255)
-YELLOW = (255, 204, 0, 255)
+BG = (16, 18, 38, 255)        # theme kBg
+YELLOW = (255, 210, 63, 255)  # theme kAccent
+PELLET = (255, 184, 151, 255)  # theme kPellet
+
+GRID = 15
+PIXEL = 28
+ORIGIN = (W - GRID * PIXEL) // 2
+
+
+def in_pacman(gx, gy):
+    c = 7.5
+    r = 7.3
+    dx = gx + 0.5 - c
+    dy = gy + 0.5 - c
+    if dx * dx + dy * dy > r * r:
+        return False
+    if dx > 0 and abs(math.atan2(dy, dx)) < 0.42:
+        return False
+    return True
+
+
+# Precompute pellet squares (2x2 grid cells worth of dots on the right).
+PELLETS = [(GRID + 2, 7), (GRID + 5, 7)]
 
 
 def color(x, y):
-    dx, dy = x - CX, y - CY
-    if dx * dx + dy * dy > RADIUS * RADIUS:
-        return BG
-    if abs(math.atan2(dy, dx)) <= MOUTH:
-        return BG
-    return YELLOW
+    gx = (x - ORIGIN) // PIXEL
+    gy = (y - ORIGIN) // PIXEL
+    if 0 <= gx < GRID and 0 <= gy < GRID and in_pacman(gx, gy):
+        return YELLOW
+    for pgx, pgy in PELLETS:
+        px0 = ORIGIN + pgx * PIXEL
+        py0 = ORIGIN + pgy * PIXEL
+        if px0 <= x < px0 + PIXEL and py0 <= y < py0 + PIXEL:
+            return PELLET
+    return BG
 
 
 def chunk(tag, data):

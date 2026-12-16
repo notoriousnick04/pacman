@@ -130,7 +130,7 @@ void start_download(const HttpDownloadFn& download, const std::string& url,
     app_log("update op: thread running");
     HttpDownloadResult dl = download(url, dest_path, [](unsigned long done, unsigned long) {
       g_op_bytes = done;
-    });
+    }, CancelFn{});
     app_log("update op: download ok=%d err=%s", dl.ok ? 1 : 0, dl.error.c_str());
     if (!dl.ok) {
       g_op_message = "Download failed: " + dl.error;

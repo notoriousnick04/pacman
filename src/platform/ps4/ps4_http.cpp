@@ -157,8 +157,9 @@ struct Request {
   int req = -1;
 };
 
-bool open_request(const std::string& url, const std::string& caBundlePath, bool insecure,
-                  Request& r, std::string& error) {
+bool open_request(const std::string& url, const HttpRequestOptions& opts,
+                  const std::string& caBundlePath, bool insecure, Request& r,
+                  std::string& error) {
   if (!ensure_init(caBundlePath, insecure)) {
     error = "failed to initialize SSL/HTTP";
     return false;
@@ -188,13 +189,18 @@ bool open_request(const std::string& url, const std::string& caBundlePath, bool 
     return false;
   }
 
-  r.req = sceHttpCreateRequestWithURL(r.conn, ORBIS_METHOD_GET, url.c_str(), 0);
+  const int32_t method = opts.method == "POST" ? ORBIS_METHOD_POST : ORBIS_METHOD_GET;
+  r.req = sceHttpCreateRequestWithURL(r.conn, method, url.c_str(), opts.body.size());
   if (r.req < 0) {
     error = "sceHttpCreateRequestWithURL failed " + hex(r.req);
     return false;
   }
+  for (const auto& header : opts.headers) {
+    sceHttpAddRequestHeader(r.req, header.first.c_str(), header.second.c_str(), 0);
+  }
 
-  const int32_t rv = sceHttpSendRequest(r.req, nullptr, 0);
+  const int32_t rv = sceHttpSendRequest(
+      r.req, opts.body.empty() ? nullptr : opts.body.data(), opts.body.size());
   if (rv < 0) {
     error = "sceHttpSendRequest failed " + hex(rv);
     return false;
@@ -212,10 +218,16 @@ void close_request(Request& r) {
 }  // namespace
 
 HttpGetFn make_platform_http(const std::string& caBundlePath, bool insecure) {
-  return [caBundlePath, insecure](const std::string& url) -> HttpResult {
+  HttpRequestFn request = make_platform_request(caBundlePath, insecure);
+  return [request](const std::string& url) { return request(url, HttpRequestOptions{}); };
+}
+
+HttpRequestFn make_platform_request(const std::string& caBundlePath, bool insecure) {
+  return [caBundlePath, insecure](const std::string& url,
+                                  const HttpRequestOptions& opts) -> HttpResult {
     HttpResult res;
     Request r;
-    if (!open_request(url, caBundlePath, insecure, r, res.error)) {
+    if (!open_request(url, opts, caBundlePath, insecure, r, res.error)) {
       close_request(r);
       return res;
     }
@@ -244,10 +256,11 @@ HttpGetFn make_platform_http(const std::string& caBundlePath, bool insecure) {
 
 HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool insecure) {
   return [caBundlePath, insecure](const std::string& url, const std::string& destPath,
-                                  const DownloadProgressFn& progress) -> HttpDownloadResult {
+                                  const DownloadProgressFn& progress,
+                                  const CancelFn& cancel) -> HttpDownloadResult {
     HttpDownloadResult res;
     Request r;
-    if (!open_request(url, caBundlePath, insecure, r, res.error)) {
+    if (!open_request(url, HttpRequestOptions{}, caBundlePath, insecure, r, res.error)) {
       close_request(r);
       return res;
     }
@@ -264,6 +277,10 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
     int n = 0;
     unsigned long done = 0;
     while ((n = sceHttpReadData(r.req, buf.data(), static_cast<uint32_t>(buf.size()))) > 0) {
+      if (cancel && cancel()) {
+        res.error = "cancelled";
+        break;
+      }
       if (std::fwrite(buf.data(), 1, static_cast<size_t>(n), f) != static_cast<size_t>(n)) {
         res.error = "write failed";
         break;
@@ -273,6 +290,7 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
     }
     std::fclose(f);
     if (n < 0 && res.error.empty()) res.error = "sceHttpReadData failed " + hex(n);
+    if (!res.error.empty()) std::remove(destPath.c_str());
 
     close_request(r);
     res.ok = res.error.empty();

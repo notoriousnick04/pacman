@@ -24,7 +24,7 @@ LDFLAGS  := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
 SRCS := $(shell find src -name '*.cpp')
 OBJS := $(patsubst src/%.cpp,$(BUILD)/obj/%.o,$(SRCS))
 
-.PHONY: ps4 pkg clean
+.PHONY: ps4 pkg test clean
 
 ps4: $(BUILD)/pacman.elf
 
@@ -89,3 +89,17 @@ $(PKGDIR)/sce_module/%.prx: pkg/sce_module/%.prx
 
 clean:
 	rm -rf $(BUILD)
+
+# ---- Host tests --------------------------------------------------------
+
+HOST_CXX      ?= g++
+HOST_CXXFLAGS := -std=c++17 -Wall -Wextra -I src -I tests -I third_party/cjson
+TEST_SRCS     := $(wildcard tests/*.cpp) $(wildcard src/core/*.cpp) $(wildcard third_party/cjson/*.c)
+TEST_BIN      := $(BUILD)/run_tests
+
+test: $(TEST_BIN)
+	./$(TEST_BIN)
+
+$(TEST_BIN): $(TEST_SRCS) $(wildcard src/core/*.hpp) $(wildcard tests/*.hpp)
+	@mkdir -p $(dir $@)
+	$(HOST_CXX) $(HOST_CXXFLAGS) $(TEST_SRCS) -o $@

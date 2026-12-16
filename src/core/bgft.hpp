@@ -8,10 +8,10 @@ struct BgftResult {
   std::string message;
 };
 
-// Starts a system install task for the PKG at pkgUrl.
-using BgftInstallFn = std::function<BgftResult(const std::string& pkgUrl, unsigned long pkgSize)>;
-
-// Human-readable message for a BGFT error code.
+// Human-readable message for a BGFT/AppInstUtil error code.
 std::string bgft_error_message(int code);
 
-BgftInstallFn make_platform_bgft();
+// Installs an already-downloaded PKG file through the console's install
+// service. Returns ok once the install task has started.
+using InstallPkgFn = std::function<BgftResult(const std::string& pkgPath)>;
+InstallPkgFn make_platform_install_pkg();

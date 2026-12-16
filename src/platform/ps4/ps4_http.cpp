@@ -28,7 +28,7 @@ constexpr int kSslFallbackPoolSize = 8 * 1024 * 1024;
 constexpr int kHttpPoolSize = 32 * 1024 * 1024;
 constexpr int kHttpFallbackPoolSize = 8 * 1024 * 1024;
 
-constexpr size_t kMaxBody = 1024 * 1024;         // 1 MiB cap
+constexpr size_t kMaxBody = 1024 * 1024;             // 1 MiB cap for API replies
 constexpr uint32_t kTimeoutUsec = 10 * 1000 * 1000;  // 10 s
 constexpr const char* kUserAgent = "Pacman/0.1";
 
@@ -52,7 +52,6 @@ std::vector<const SceHttpsData*> g_caList;  // what sceHttpsLoadCert gets
 
 using SetRecvTimeoutFn = int (*)(int32_t, uint32_t);
 
-// The SDK header declares this without its real parameters; resolve the export.
 SetRecvTimeoutFn recv_timeout_fn() {
   static SetRecvTimeoutFn fn = []() -> SetRecvTimeoutFn {
     void* lib = dlopen("/system/common/lib/libSceHttp.sprx", RTLD_LAZY);
@@ -147,7 +146,8 @@ bool ensure_init(const std::string& caBundlePath, bool insecure) {
     app_log("http: %u ca certs", static_cast<unsigned>(g_caList.size()));
     if (!g_caList.empty()) {
       const int32_t rv = sceHttpsLoadCert(g_httpCtx, static_cast<int32_t>(g_caList.size()),
-                                         const_cast<SceHttpsData**>(g_caList.data()), nullptr, nullptr);
+                                         const_cast<SceHttpsData**>(g_caList.data()), nullptr,
+                                         nullptr);
       if (rv != 0) {
         app_log("http: sceHttpsLoadCert failed %s", hex(rv).c_str());
         return false;
@@ -159,71 +159,127 @@ bool ensure_init(const std::string& caBundlePath, bool insecure) {
   return true;
 }
 
+struct Request {
+  int tmpl = -1;
+  int conn = -1;
+  int req = -1;
+};
+
+bool open_request(const std::string& url, const std::string& caBundlePath, bool insecure,
+                  Request& r, std::string& error) {
+  if (!ensure_init(caBundlePath, insecure)) {
+    error = "failed to initialize SSL/HTTP";
+    return false;
+  }
+
+  r.tmpl = sceHttpCreateTemplate(g_httpCtx, kUserAgent, ORBIS_HTTP_VERSION_1_1, 1);
+  if (r.tmpl < 0) {
+    error = "sceHttpCreateTemplate failed " + hex(r.tmpl);
+    return false;
+  }
+  sceHttpSetConnectTimeOut(r.tmpl, kTimeoutUsec);
+  sceHttpSetSendTimeOut(r.tmpl, kTimeoutUsec);
+  sceHttpSetResolveTimeOut(r.tmpl, kTimeoutUsec);
+  if (SetRecvTimeoutFn set_recv_timeout = recv_timeout_fn()) {
+    set_recv_timeout(r.tmpl, kTimeoutUsec);
+  }
+  if (insecure) {
+    sceHttpsDisableOption(r.tmpl, kHttpsFlagCnCheck | kHttpsFlagVerifyError);
+  }
+
+  r.conn = sceHttpCreateConnectionWithURL(r.tmpl, url.c_str(), 1);
+  if (r.conn < 0) {
+    error = "sceHttpCreateConnectionWithURL failed " + hex(r.conn);
+    return false;
+  }
+
+  r.req = sceHttpCreateRequestWithURL(r.conn, ORBIS_METHOD_GET, url.c_str(), 0);
+  if (r.req < 0) {
+    error = "sceHttpCreateRequestWithURL failed " + hex(r.req);
+    return false;
+  }
+
+  const int32_t rv = sceHttpSendRequest(r.req, nullptr, 0);
+  if (rv < 0) {
+    error = "sceHttpSendRequest failed " + hex(rv);
+    return false;
+  }
+  return true;
+}
+
+void close_request(Request& r) {
+  if (r.req >= 0) sceHttpDeleteRequest(r.req);
+  if (r.conn >= 0) sceHttpDeleteConnection(r.conn);
+  if (r.tmpl >= 0) sceHttpDeleteTemplate(r.tmpl);
+  r = Request();
+}
+
 }  // namespace
 
 HttpGetFn make_platform_http(const std::string& caBundlePath, bool insecure) {
   return [caBundlePath, insecure](const std::string& url) -> HttpResult {
     HttpResult res;
-    if (!ensure_init(caBundlePath, insecure)) {
-      res.error = "failed to initialize SSL/HTTP";
+    Request r;
+    if (!open_request(url, caBundlePath, insecure, r, res.error)) {
+      close_request(r);
       return res;
     }
 
-    int tmpl = sceHttpCreateTemplate(g_httpCtx, kUserAgent, ORBIS_HTTP_VERSION_1_1, 1);
-    if (tmpl < 0) {
-      res.error = "sceHttpCreateTemplate failed " + hex(tmpl);
-      return res;
-    }
-    sceHttpSetConnectTimeOut(tmpl, kTimeoutUsec);
-    sceHttpSetSendTimeOut(tmpl, kTimeoutUsec);
-    sceHttpSetResolveTimeOut(tmpl, kTimeoutUsec);
-    if (SetRecvTimeoutFn set_recv_timeout = recv_timeout_fn()) {
-      set_recv_timeout(tmpl, kTimeoutUsec);
-    }
-    if (insecure) {
-      sceHttpsDisableOption(tmpl, kHttpsFlagCnCheck | kHttpsFlagVerifyError);
-    }
-
-    int conn = sceHttpCreateConnectionWithURL(tmpl, url.c_str(), 1);
-    if (conn < 0) {
-      res.error = "sceHttpCreateConnectionWithURL failed " + hex(conn);
-      sceHttpDeleteTemplate(tmpl);
-      return res;
-    }
-
-    int req = sceHttpCreateRequestWithURL(conn, ORBIS_METHOD_GET, url.c_str(), 0);
-    if (req < 0) {
-      res.error = "sceHttpCreateRequestWithURL failed " + hex(req);
-      sceHttpDeleteConnection(conn);
-      sceHttpDeleteTemplate(tmpl);
-      return res;
-    }
-
-    int rv = sceHttpSendRequest(req, nullptr, 0);
-    if (rv < 0) {
-      res.error = "sceHttpSendRequest failed " + hex(rv);
+    int32_t status = 0;
+    if (sceHttpGetStatusCode(r.req, &status) < 0) {
+      res.error = "sceHttpGetStatusCode failed";
     } else {
-      int32_t status = 0;
-      if (sceHttpGetStatusCode(req, &status) < 0) {
-        res.error = "sceHttpGetStatusCode failed";
-      } else {
-        res.status = status;
-        char buf[16 * 1024];
-        int n = 0;
-        while ((n = sceHttpReadData(req, buf, sizeof(buf))) > 0) {
-          if (res.body.size() + static_cast<size_t>(n) > kMaxBody) {
-            res.error = "response too large";
-            break;
-          }
-          res.body.append(buf, n);
+      res.status = status;
+      char buf[16 * 1024];
+      int n = 0;
+      while ((n = sceHttpReadData(r.req, buf, sizeof(buf))) > 0) {
+        if (res.body.size() + static_cast<size_t>(n) > kMaxBody) {
+          res.error = "response too large";
+          break;
         }
-        if (n < 0 && res.error.empty()) res.error = "sceHttpReadData failed " + hex(n);
+        res.body.append(buf, n);
       }
+      if (n < 0 && res.error.empty()) res.error = "sceHttpReadData failed " + hex(n);
     }
 
-    sceHttpDeleteRequest(req);
-    sceHttpDeleteConnection(conn);
-    sceHttpDeleteTemplate(tmpl);
+    close_request(r);
+    return res;
+  };
+}
+
+HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool insecure) {
+  return [caBundlePath, insecure](const std::string& url, const std::string& destPath,
+                                  const DownloadProgressFn& progress) -> HttpDownloadResult {
+    HttpDownloadResult res;
+    Request r;
+    if (!open_request(url, caBundlePath, insecure, r, res.error)) {
+      close_request(r);
+      return res;
+    }
+
+    FILE* f = std::fopen(destPath.c_str(), "wb");
+    if (!f) {
+      res.error = "cannot open " + destPath;
+      close_request(r);
+      return res;
+    }
+
+    char buf[64 * 1024];
+    int n = 0;
+    unsigned long done = 0;
+    while ((n = sceHttpReadData(r.req, buf, sizeof(buf))) > 0) {
+      if (std::fwrite(buf, 1, static_cast<size_t>(n), f) != static_cast<size_t>(n)) {
+        res.error = "write failed";
+        break;
+      }
+      done += static_cast<unsigned long>(n);
+      if (progress) progress(done, 0);
+    }
+    std::fclose(f);
+    if (n < 0 && res.error.empty()) res.error = "sceHttpReadData failed " + hex(n);
+
+    close_request(r);
+    res.ok = res.error.empty();
     return res;
   };
 }

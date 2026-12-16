@@ -10,6 +10,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <signal.h>
+#include <sys/stat.h>
 #include <thread>
 #include <unistd.h>
 #include <vector>
@@ -109,6 +110,38 @@ bool poll_check(UpdateCheck& out) {
   return true;
 }
 
+// Update operation (download + install) runs on its own worker thread.
+enum class OpState { Idle, Running, Succeeded, Failed };
+std::thread g_op_thread;
+std::atomic<int> g_op_state{static_cast<int>(OpState::Idle)};
+std::atomic<int> g_op_phase{0};  // 0 download, 1 install
+std::atomic<unsigned long> g_op_bytes{0};
+std::string g_op_message;  // written before the state flips to a final value
+std::string g_op_path;
+
+void start_update_op(const HttpDownloadFn& download, const InstallPkgFn& install,
+                     const std::string& url, const std::string& dest_path) {
+  if (g_op_thread.joinable()) return;
+  g_op_state = static_cast<int>(OpState::Running);
+  g_op_phase = 0;
+  g_op_bytes = 0;
+  g_op_path = dest_path;
+  g_op_thread = std::thread([download, install, url, dest_path]() {
+    HttpDownloadResult dl = download(url, dest_path, [](unsigned long done, unsigned long) {
+      g_op_bytes = done;
+    });
+    if (!dl.ok) {
+      g_op_message = "Download failed: " + dl.error;
+      g_op_state = static_cast<int>(OpState::Failed);
+      return;
+    }
+    g_op_phase = 1;
+    BgftResult inst = install(dest_path);
+    g_op_message = inst.ok ? "Install started - closing" : "Install failed: " + inst.message;
+    g_op_state = static_cast<int>(inst.ok ? OpState::Succeeded : OpState::Failed);
+  });
+}
+
 void load_fonts(ImGuiIO& io) {
   const std::string path = find_asset("assets/fonts/pixel.ttf");
   app_log("font path: %s", path.c_str());
@@ -156,11 +189,13 @@ void centered_text(float y, const char* text, ImU32 color, ImFont* font) {
   text_at(ImVec2(x, y), text, color, font);
 }
 
-void handle_input(AppState& s, const InputState& in, const HttpGetFn& http) {
+void handle_input(AppState& s, const InputState& in, const HttpGetFn& http,
+                  const HttpDownloadFn& download, const InstallPkgFn& install) {
   if (!s.modal.empty()) {
     if (in.confirm || in.back) s.modal.clear();
     return;
   }
+  if (!s.busy.empty()) return;
 
   switch (s.screen) {
     case Screen::Downloads:
@@ -198,8 +233,11 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http) {
           s.screen = Screen::Options;
           break;
         }
-        BgftInstallFn install = make_platform_bgft();
-        handle_install_result(s, install(s.update.pkgUrl, s.update.pkgSize));
+        const std::string dest = std::string("/data/pkg/pacman-v") +
+                                 version_to_string(s.update.latest) + ".pkg";
+        mkdir("/data/pkg", 0777);
+        s.busy = "DOWNLOADING UPDATE...";
+        start_update_op(download, install, s.update.pkgUrl, dest);
       }
       break;
   }
@@ -380,6 +418,37 @@ void draw_toasts() {
   }
 }
 
+void draw_busy(AppState& s) {
+  if (s.busy.empty()) return;
+  ImGuiViewport* vp = ImGui::GetMainViewport();
+  ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x / 2, vp->Pos.y + vp->Size.y / 2),
+                         ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+  ImGui::SetNextWindowSize(ImVec2(1100, 320));
+
+  if (ImGui::Begin("##busy", nullptr,
+                   ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                       ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground)) {
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 wp = ImGui::GetWindowPos();
+    const ImVec2 ws = ImGui::GetWindowSize();
+    theme::panel(dl, wp, ImVec2(wp.x + ws.x, wp.y + ws.y));
+
+    const float title_w = text_width(g_font_title, "UPDATE");
+    text_at(ImVec2(wp.x + (ws.x - title_w) / 2, wp.y + 46), "UPDATE", theme::kAccent,
+            g_font_title);
+
+    const std::string shown = upper(s.busy);
+    ImGui::SetCursorScreenPos(ImVec2(wp.x + 70, wp.y + 170));
+    ImGui::PushTextWrapPos(wp.x + ws.x - 70);
+    ImGui::PushFont(g_font_body);
+    ImGui::TextUnformatted(shown.c_str());
+    ImGui::PopFont();
+    ImGui::PopTextWrapPos();
+  }
+  ImGui::End();
+}
+
 void draw_modal(AppState& s) {
   if (s.modal.empty()) return;
   ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -438,6 +507,7 @@ void draw(AppState& s) {
   if (s.screen == Screen::Options) draw_options(s);
   if (s.screen == Screen::UpdateDialog) draw_update_dialog(s);
   draw_toasts();
+  draw_busy(s);
   draw_modal(s);
 }
 
@@ -491,6 +561,9 @@ int run_app() {
            state.config.skipUpdateCheck ? 1 : 0);
   const HttpGetFn http =
       make_platform_http(find_asset("assets/cacert.pem"), state.config.insecureTls);
+  const HttpDownloadFn download =
+      make_platform_download(find_asset("assets/cacert.pem"), state.config.insecureTls);
+  const InstallPkgFn install = make_platform_install_pkg();
 
   bool startupCheckPending = !state.config.skipUpdateCheck;
   bool running = true;
@@ -537,6 +610,40 @@ int run_app() {
       dirty = true;
     }
 
+    // Update operation progress and completion.
+    if (g_op_state.load() == static_cast<int>(OpState::Running)) {
+      static int last_phase = -1;
+      static unsigned long last_bytes = 0;
+      const int phase = g_op_phase.load();
+      const unsigned long bytes = g_op_bytes.load();
+      if (phase != last_phase || bytes != last_bytes) {
+        last_phase = phase;
+        last_bytes = bytes;
+        char text[128];
+        if (phase == 0) {
+          std::snprintf(text, sizeof(text), "DOWNLOADING UPDATE... %.1f MB",
+                        static_cast<double>(bytes) / (1024.0 * 1024.0));
+        } else {
+          std::snprintf(text, sizeof(text), "INSTALLING UPDATE...");
+        }
+        state.busy = text;
+        dirty = true;
+      }
+    } else if (g_op_thread.joinable()) {
+      g_op_thread.join();
+      const int st = g_op_state.load();
+      state.busy.clear();
+      if (st == static_cast<int>(OpState::Succeeded)) {
+        state.toast = g_op_message;
+        state.installStarted = true;
+      } else {
+        state.modal = g_op_message + "\nThe package was saved to " + g_op_path +
+                      " - you can install it from Debug Settings > Package Installer.";
+      }
+      g_op_state = static_cast<int>(OpState::Idle);
+      dirty = true;
+    }
+
     // New messages become floating toasts; each lives 3 seconds.
     if (!state.toast.empty()) {
       g_toasts.push_back({state.toast, SDL_GetTicks() + 3000});
@@ -560,7 +667,7 @@ int run_app() {
       ImGui::NewFrame();
 
       const Screen screen_before = state.screen;
-      handle_input(state, in, http);
+      handle_input(state, in, http, download, install);
       if (screen_before != state.screen) {
         app_log("screen: %d", static_cast<int>(state.screen));
       }

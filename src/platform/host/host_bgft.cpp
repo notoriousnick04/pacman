@@ -1,7 +1,7 @@
 #include "core/bgft.hpp"
 
-BgftInstallFn make_platform_bgft() {
-  return [](const std::string& /*pkgUrl*/, unsigned long /*pkgSize*/) -> BgftResult {
-    return {false, 0, "BGFT not available on host"};
+InstallPkgFn make_platform_install_pkg() {
+  return [](const std::string& /*pkgPath*/) -> BgftResult {
+    return {false, 0, "install service not available on host"};
   };
 }

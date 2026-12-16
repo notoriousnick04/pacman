@@ -19,6 +19,7 @@ struct AppState {
   bool quitRequested = false;
   std::string toast;
   std::string modal;  // non-empty: modal message box
+  std::string busy;   // non-empty: blocking progress box
 };
 
 int run_app();

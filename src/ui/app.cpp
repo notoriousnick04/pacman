@@ -6,19 +6,36 @@
 #include <imgui_impl_sdl2.h>
 
 #include <atomic>
+#include <cstdarg>
 #include <cstdio>
+#include <signal.h>
 #include <thread>
 
 #include "app_info.h"
 #include "core/bgft.hpp"
 #include "core/config.hpp"
 #include "core/http.hpp"
+#include "core/log.hpp"
 #include "core/update.hpp"
 #include "ui/flow.hpp"
 #include "ui/input.hpp"
 #include "ui/soft_renderer.hpp"
 
 namespace {
+
+void crash_handler(int sig) {
+  app_log("CRASH signal=%d", sig);
+  signal(sig, SIG_DFL);
+  raise(sig);
+}
+
+void install_crash_handlers() {
+  signal(SIGSEGV, crash_handler);
+  signal(SIGABRT, crash_handler);
+  signal(SIGBUS, crash_handler);
+  signal(SIGILL, crash_handler);
+  signal(SIGFPE, crash_handler);
+}
 
 constexpr int kWidth = 1920;
 constexpr int kHeight = 1080;
@@ -77,7 +94,9 @@ bool poll_check(UpdateCheck& out) {
 
 ImFont* load_font(ImGuiIO& io) {
   std::string path = find_asset("assets/fonts/ui.ttf");
+  app_log("font path: %s", path.c_str());
   if (ImFont* font = io.Fonts->AddFontFromFileTTF(path.c_str(), 30.0f)) return font;
+  app_log("font load failed, using default");
   return io.Fonts->AddFontDefault();
 }
 
@@ -248,71 +267,149 @@ void draw(AppState& s) {
 }  // namespace
 
 int run_app() {
+  install_crash_handlers();
+  app_log("run_app: enter v%s", app::kVersion);
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK) != 0) {
+    app_log("SDL_Init failed: %s", SDL_GetError());
     return 1;
   }
+  app_log("SDL_Init ok");
 
   SDL_Window* window = SDL_CreateWindow("Pacman", 0, 0, kWidth, kHeight, SDL_WINDOW_FULLSCREEN);
   if (!window) {
+    app_log("SDL_CreateWindow failed: %s", SDL_GetError());
     SDL_Quit();
     return 1;
   }
+  app_log("window ok");
 
-  SDL_Renderer* renderer =
-      SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+  SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
   if (!renderer) renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
   if (!renderer) {
+    app_log("SDL_CreateRenderer failed: %s", SDL_GetError());
     SDL_DestroyWindow(window);
     SDL_Quit();
     return 1;
   }
+  SDL_RendererInfo renderer_info{};
+  SDL_GetRendererInfo(renderer, &renderer_info);
+  app_log("renderer ok: %s flags=0x%x", renderer_info.name, renderer_info.flags);
 
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
+  app_log("imgui context ok");
   ImGuiIO& io = ImGui::GetIO();
   io.IniFilename = nullptr;
   load_font(io);
   apply_style();
   ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
+  app_log("sdl2 backend ok");
   soft_renderer_init(renderer);
   soft_renderer_create_font_texture();
+  app_log("soft renderer ok");
 
   AppState state;
   state.config = config_load(config_path());
+  app_log("config loaded, repo=%s skip=%d", state.config.updateRepo.c_str(),
+           state.config.skipUpdateCheck ? 1 : 0);
   const HttpGetFn http =
       make_platform_http(find_asset("assets/cacert.pem"), state.config.insecureTls);
 
   bool startupCheckPending = !state.config.skipUpdateCheck;
   bool running = true;
+  bool dirty = true;  // render only when something changed
+  uint32_t perf_last = SDL_GetTicks();
+  uint32_t perf_accum = 0;
+  uint32_t perf_ui = 0;
+  uint32_t perf_present = 0;
+  int perf_frames = 0;
+  uint32_t heartbeat_last = SDL_GetTicks();
+  int heartbeat_frames = 0;
+
   while (running) {
+    const Uint32 frame_start = SDL_GetTicks();
     InputState in = poll_input();
     if (in.quit) running = false;
 
-    ImGui_ImplSDL2_NewFrame();
-    soft_renderer_new_frame();
-    ImGui::NewFrame();
-
-    handle_input(state, in, http);
-    draw(state);
-
-    ImGui::Render();
-    soft_renderer_render_draw_data(ImGui::GetDrawData());
-    SDL_RenderPresent(renderer);
+    const bool any_input = in.up || in.down || in.left || in.right || in.confirm ||
+                           in.back || in.menu;
+    if (any_input) {
+      app_log("input: up=%d down=%d left=%d right=%d confirm=%d back=%d menu=%d", in.up,
+              in.down, in.left, in.right, in.confirm, in.back, in.menu);
+      dirty = true;
+    }
 
     if (startupCheckPending) {
       startupCheckPending = false;
       state.toast = "Checking for updates...";
       start_check(http, state.config.updateRepo);
+      dirty = true;
     }
 
     UpdateCheck async_result;
     if (poll_check(async_result)) {
+      app_log("update check done: status=%d latest=%s err=%s",
+              static_cast<int>(async_result.status),
+              version_to_string(async_result.latest).c_str(), async_result.error.c_str());
       if (state.userInitiatedCheck) {
         state.userInitiatedCheck = false;
         apply_update_check(state, async_result);
       } else {
         apply_startup_check(state, async_result);
       }
+      dirty = true;
+    }
+
+    if (dirty) {
+      const Uint32 ui_start = SDL_GetTicks();
+      ImGui_ImplSDL2_NewFrame();
+      soft_renderer_new_frame();
+      ImGui::NewFrame();
+
+      const Screen screen_before = state.screen;
+      handle_input(state, in, http);
+      if (screen_before != state.screen) {
+        app_log("screen: %d", static_cast<int>(state.screen));
+      }
+      draw(state);
+
+      ImGui::Render();
+      perf_ui += SDL_GetTicks() - ui_start;
+      static bool logged_first_frame = false;
+      if (!logged_first_frame) {
+        app_log("first frame rendered");
+        logged_first_frame = true;
+      }
+      soft_renderer_render_draw_data(ImGui::GetDrawData());
+      const Uint32 present_start = SDL_GetTicks();
+      SDL_RenderPresent(renderer);
+      perf_present += SDL_GetTicks() - present_start;
+
+      perf_accum += SDL_GetTicks() - frame_start;
+      ++perf_frames;
+      if (SDL_GetTicks() - perf_last >= 5000 && perf_frames > 0) {
+        app_log("perf: %d frames in %u ms, avg %.1f ms/frame (ui %.1f, present %.1f)",
+                perf_frames, static_cast<unsigned>(SDL_GetTicks() - perf_last),
+                static_cast<double>(perf_accum) / perf_frames,
+                static_cast<double>(perf_ui) / perf_frames,
+                static_cast<double>(perf_present) / perf_frames);
+        perf_last = SDL_GetTicks();
+        perf_accum = 0;
+        perf_ui = 0;
+        perf_present = 0;
+        perf_frames = 0;
+      }
+      dirty = false;
+    } else {
+      SDL_Delay(10);
+    }
+
+    ++heartbeat_frames;
+    if (SDL_GetTicks() - heartbeat_last >= 1000) {
+      app_log("alive: %u ms, %d frames, screen=%d", SDL_GetTicks() - heartbeat_last,
+              heartbeat_frames, static_cast<int>(state.screen));
+      heartbeat_last = SDL_GetTicks();
+      heartbeat_frames = 0;
     }
 
     if (state.quitRequested) running = false;
@@ -322,13 +419,21 @@ int run_app() {
     }
   }
 
+  app_log("loop exited");
   if (g_check_thread.joinable()) g_check_thread.join();
 
+  app_log("shutdown: begin");
   soft_renderer_shutdown();
+  app_log("shutdown: soft renderer done");
   ImGui_ImplSDL2_Shutdown();
+  app_log("shutdown: sdl2 backend done");
   ImGui::DestroyContext();
+  app_log("shutdown: imgui context done");
   SDL_DestroyRenderer(renderer);
+  app_log("shutdown: renderer done");
   SDL_DestroyWindow(window);
+  app_log("shutdown: window done");
   SDL_Quit();
+  app_log("shutdown: sdl done");
   return 0;
 }

@@ -83,6 +83,10 @@ bool parse_update_manifest(const std::string& json, UpdateManifest& out) {
   if (cJSON* version = cJSON_GetObjectItemCaseSensitive(root, "version"); cJSON_IsString(version))
     out.version = version->valuestring;
 
+  if (cJSON* minUpdater = cJSON_GetObjectItemCaseSensitive(root, "minUpdater");
+      cJSON_IsString(minUpdater))
+    out.minUpdater = minUpdater->valuestring;
+
   cJSON* pkg = cJSON_GetObjectItemCaseSensitive(root, "pkg");
   if (cJSON_IsObject(pkg)) {
     if (cJSON* url = cJSON_GetObjectItemCaseSensitive(pkg, "url"); cJSON_IsString(url))

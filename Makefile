@@ -16,7 +16,7 @@ CC  := clang
 CXX := clang++
 LD  := ld.lld
 
-CFLAGS   := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
+CFLAGS   := --target=x86_64-pc-freebsd12-elf -O2 -fPIC -funwind-tables \
             -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -I src -I third_party/cjson
 CXXFLAGS := $(CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1 -include time.h \
             -I third_party/imgui -I third_party/imgui/backends -I $(TOOLCHAIN)/include/SDL2
@@ -110,7 +110,7 @@ clean:
 # ---- Host tests --------------------------------------------------------
 
 HOST_CXX      ?= g++
-HOST_CXXFLAGS := -std=c++17 -Wall -Wextra -I src -I tests -I third_party/cjson
+HOST_CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -I src -I tests -I third_party/cjson
 TEST_SRCS     := $(wildcard tests/*.cpp) $(wildcard src/core/*.cpp) src/ui/raster.cpp src/ui/flow.cpp $(wildcard src/platform/host/*.cpp) $(wildcard third_party/cjson/*.c)
 TEST_BIN      := $(BUILD)/run_tests
 

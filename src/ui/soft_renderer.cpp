@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/log.hpp"
 #include "ui/raster.hpp"
 
 namespace {
@@ -20,6 +21,12 @@ int g_font_w = 0;
 int g_font_h = 0;
 int g_w = 0;
 int g_h = 0;
+
+uint32_t g_perf_raster = 0;
+uint32_t g_perf_upload = 0;
+uint32_t g_perf_copy = 0;
+int g_perf_frames = 0;
+uint32_t g_perf_last = 0;
 
 constexpr uint32_t kBackground = 0xFF0C0C14;  // 0xAARRGGBB
 
@@ -63,8 +70,11 @@ void soft_renderer_render_draw_data(ImDrawData* data) {
     g_texture = SDL_CreateTexture(g_renderer, SDL_PIXELFORMAT_ARGB8888,
                                  SDL_TEXTUREACCESS_STREAMING, w, h);
     if (!g_texture) return;
+    SDL_SetTextureBlendMode(g_texture, SDL_BLENDMODE_NONE);
   }
   std::fill(g_pixels.begin(), g_pixels.end(), kBackground);
+
+  const uint32_t t0 = SDL_GetTicks();
 
   const ImVec2 offset = data->DisplayPos;
   for (int n = 0; n < data->CmdListsCount; ++n) {
@@ -104,8 +114,27 @@ void soft_renderer_render_draw_data(ImDrawData* data) {
     }
   }
 
+  const uint32_t t1 = SDL_GetTicks();
   SDL_UpdateTexture(g_texture, nullptr, g_pixels.data(), g_w * 4);
+  const uint32_t t2 = SDL_GetTicks();
   SDL_RenderCopy(g_renderer, g_texture, nullptr, nullptr);
+  const uint32_t t3 = SDL_GetTicks();
+
+  g_perf_raster += t1 - t0;
+  g_perf_upload += t2 - t1;
+  g_perf_copy += t3 - t2;
+  ++g_perf_frames;
+  if (t3 - g_perf_last >= 5000) {
+    const RasterStats stats = raster_stats();
+    app_log("perf-detail: raster %u, upload %u, copy %u ms (n=%d; %llu tris, %llu px/frame)",
+            g_perf_raster / g_perf_frames, g_perf_upload / g_perf_frames,
+            g_perf_copy / g_perf_frames, g_perf_frames, stats.triangles / g_perf_frames,
+            stats.pixels / g_perf_frames);
+    raster_stats_reset();
+    g_perf_last = t3;
+    g_perf_raster = g_perf_upload = g_perf_copy = 0;
+    g_perf_frames = 0;
+  }
 }
 
 void soft_renderer_shutdown() {

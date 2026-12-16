@@ -51,3 +51,14 @@ jobs:
           cp build/pacman.pkg "pacman-$TAG.pkg"
           bash tools/gen_update_manifest.sh "$TAG" "pacman-$TAG.pkg" > update.json
           gh release create "$TAG" "pacman-$TAG.pkg" update.json --repo "$GITHUB_REPOSITORY" --generate-notes
+          # The in-app updater reads the manifest from raw.githubusercontent.com
+          # (github.com's redirect headers exceed libSceHttp's limit).
+          cp update.json /tmp/update.json
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          cp /tmp/update.json update.json
+          git add update.json
+          git commit -m "chore: publish update manifest for $TAG"
+          git push origin main

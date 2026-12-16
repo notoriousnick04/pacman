@@ -14,6 +14,18 @@
 
 #pragma once
 
+#include <cstdlib>
+
+#include "core/log.hpp"
+
+#define IM_ASSERT(_EXPR)                                             \
+  do {                                                               \
+    if (!(_EXPR)) {                                                  \
+      app_log("IM_ASSERT: %s at %s:%d", #_EXPR, __FILE__, __LINE__);  \
+      std::abort();                                                  \
+    }                                                                \
+  } while (0)
+
 //---- Define assertion handler. Defaults to calling assert().
 // - If your macro uses multiple statements, make sure is enclosed in a 'do { .. } while (0)' block so it can be used as a single statement.
 // - Compiling with NDEBUG will usually strip out assert() to nothing, which is NOT recommended because we use asserts to notify of programmer mistakes.

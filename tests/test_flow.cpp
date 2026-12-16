@@ -1,0 +1,56 @@
+#include "harness.hpp"
+#include "ui/flow.hpp"
+
+TEST(options_activate_check_updates) {
+  AppState s; s.optionsIndex = 0;
+  CHECK(options_activate(s) == FlowAction::CheckUpdates);
+}
+
+TEST(options_activate_toggles_skip) {
+  AppState s; s.optionsIndex = 1; bool before = s.config.skipUpdateCheck;
+  CHECK(options_activate(s) == FlowAction::None);
+  CHECK(s.config.skipUpdateCheck != before);
+}
+
+TEST(options_activate_exit) {
+  AppState s; s.optionsIndex = 3;
+  CHECK(options_activate(s) == FlowAction::Quit);
+}
+
+TEST(available_update_opens_dialog) {
+  AppState s; UpdateCheck u; u.status = UpdateCheck::Status::Available; u.latest = {0,2,0};
+  apply_update_check(s, u);
+  CHECK(s.screen == Screen::UpdateDialog);
+}
+
+TEST(manual_required_does_not_open_dialog) {
+  AppState s; s.screen = Screen::Options;
+  UpdateCheck u; u.status = UpdateCheck::Status::ManualRequired; u.latest = {9,0,0};
+  apply_update_check(s, u);
+  CHECK(s.screen == Screen::Options);
+  CHECK(s.toast.find("manual") != std::string::npos);
+}
+
+TEST(error_check_shows_toast) {
+  AppState s; s.screen = Screen::Options;
+  UpdateCheck u; u.status = UpdateCheck::Status::Error; u.error = "connection refused";
+  apply_update_check(s, u);
+  CHECK(s.toast.find("connection refused") != std::string::npos);
+}
+
+TEST(startup_check_never_opens_dialog) {
+  AppState s; UpdateCheck u; u.status = UpdateCheck::Status::Available; u.latest = {0,2,0};
+  apply_startup_check(s, u);
+  CHECK(s.screen == Screen::Downloads);
+}
+
+TEST(successful_install_sets_started) {
+  AppState s; handle_install_result(s, {true, 0, "install started"});
+  CHECK(s.installStarted);
+}
+
+TEST(failed_install_shows_error) {
+  AppState s; handle_install_result(s, {false, (int)0x80990039, "Insufficient storage"});
+  CHECK(!s.installStarted);
+  CHECK(s.toast.find("storage") != std::string::npos);
+}

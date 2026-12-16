@@ -5,13 +5,16 @@
 #include <imgui.h>
 #include <imgui_impl_sdl2.h>
 
-#include "ui/soft_renderer.hpp"
-
 #include <cstdio>
 
 #include "app_info.h"
+#include "core/bgft.hpp"
 #include "core/config.hpp"
+#include "core/http.hpp"
+#include "core/update.hpp"
+#include "ui/flow.hpp"
 #include "ui/input.hpp"
+#include "ui/soft_renderer.hpp"
 
 namespace {
 
@@ -27,22 +30,30 @@ const char* kOptions[kOptionsCount] = {
 };
 
 const ImVec4 kYellow(1.0f, 0.80f, 0.0f, 1.0f);
-const ImVec4 kDim(0.6f, 0.6f, 0.65f, 1.0f);
 
 std::string config_path() { return std::string(app::kDataDir) + "/config.json"; }
 
-ImFont* load_font(ImGuiIO& io) {
-  const char* candidates[] = {
-      "app0:/assets/fonts/ui.ttf",
-      "assets/fonts/ui.ttf",
-      "/app0/assets/fonts/ui.ttf",
-  };
-  for (const char* path : candidates) {
-    if (FILE* f = std::fopen(path, "rb")) {
+std::string find_asset(const char* rel) {
+  const char* prefixes[] = {"app0:/", "/app0/", ""};
+  for (const char* prefix : prefixes) {
+    std::string path = std::string(prefix) + rel;
+    if (FILE* f = std::fopen(path.c_str(), "rb")) {
       std::fclose(f);
-      if (ImFont* font = io.Fonts->AddFontFromFileTTF(path, 30.0f)) return font;
+      return path;
     }
   }
+  return std::string("app0:/") + rel;
+}
+
+Version current_version() {
+  Version v;
+  parse_version(app::kVersion, v);
+  return v;
+}
+
+ImFont* load_font(ImGuiIO& io) {
+  std::string path = find_asset("assets/fonts/ui.ttf");
+  if (ImFont* font = io.Fonts->AddFontFromFileTTF(path.c_str(), 30.0f)) return font;
   return io.Fonts->AddFontDefault();
 }
 
@@ -56,7 +67,7 @@ void apply_style() {
   ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
 }
 
-void handle_input(AppState& s, const InputState& in) {
+void handle_input(AppState& s, const InputState& in, const HttpGetFn& http) {
   switch (s.screen) {
     case Screen::Downloads:
       if (in.menu || in.confirm) {
@@ -64,22 +75,37 @@ void handle_input(AppState& s, const InputState& in) {
         s.optionsIndex = 0;
       }
       break;
-    case Screen::Options:
+    case Screen::Options: {
       if (in.down) s.optionsIndex = (s.optionsIndex + 1) % kOptionsCount;
       if (in.up) s.optionsIndex = (s.optionsIndex + kOptionsCount - 1) % kOptionsCount;
-      if (in.back) s.screen = Screen::Downloads;
+      if (in.back) {
+        s.screen = Screen::Downloads;
+        break;
+      }
       if (in.confirm) {
-        if (s.optionsIndex == 3) {
-          s.quitRequested = true;
-        } else if (s.optionsIndex == 0) {
-          s.toast = "Update check arrives in the next task";
-        } else if (s.optionsIndex == 1) {
-          s.config.skipUpdateCheck = !s.config.skipUpdateCheck;
+        const int index = s.optionsIndex;
+        FlowAction action = options_activate(s);
+        if (index == 1) config_save(s.config, config_path());
+        if (action == FlowAction::CheckUpdates) {
+          apply_update_check(s, check_for_update(s.config.updateRepo, current_version(), http));
         }
       }
       break;
+    }
     case Screen::UpdateDialog:
-      if (in.back) s.screen = Screen::Options;
+      if (in.left || in.right) s.dialogIndex = 1 - s.dialogIndex;
+      if (in.back) {
+        s.screen = Screen::Options;
+        break;
+      }
+      if (in.confirm) {
+        if (s.dialogIndex == 1) {
+          s.screen = Screen::Options;
+          break;
+        }
+        BgftInstallFn install = make_platform_bgft();
+        handle_install_result(s, install(s.update.pkgUrl, s.update.pkgSize));
+      }
       break;
   }
 }
@@ -94,11 +120,14 @@ void draw_header() {
 }
 
 void draw_downloads(AppState& s) {
-  draw_header();
   ImGui::Dummy(ImVec2(0, 60));
   ImGui::TextDisabled("No downloads yet.");
   ImGui::TextDisabled("Pasting PKG links arrives in v0.2.");
-  (void)s;
+  if (s.update.status == UpdateCheck::Status::Available) {
+    ImGui::Dummy(ImVec2(0, 20));
+    ImGui::TextColored(kYellow, "Update v%s available - Options > Check for updates",
+                       version_to_string(s.update.latest).c_str());
+  }
 }
 
 void draw_options(AppState& s) {
@@ -110,7 +139,7 @@ void draw_options(AppState& s) {
                    ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                        ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings)) {
     for (int i = 0; i < kOptionsCount; ++i) {
-      bool selected = (i == s.optionsIndex);
+      const bool selected = (i == s.optionsIndex);
       if (selected) ImGui::PushStyleColor(ImGuiCol_Text, kYellow);
       ImGui::Text("%s%s", selected ? "> " : "  ", kOptions[i]);
       if (selected) ImGui::PopStyleColor();
@@ -129,20 +158,33 @@ void draw_update_dialog(AppState& s) {
   ImGuiViewport* vp = ImGui::GetMainViewport();
   ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x / 2, vp->Pos.y + vp->Size.y / 2),
                          ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-  ImGui::SetNextWindowSize(ImVec2(820, 0));
+  ImGui::SetNextWindowSize(ImVec2(860, 0));
   if (ImGui::Begin("Update", nullptr,
                    ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                        ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings)) {
     ImGui::Text("New version v%s available (you have v%s).",
                 version_to_string(s.update.latest).c_str(), app::kVersion);
     ImGui::Separator();
-    ImGui::TextDisabled("Circle: later");
+    if (s.installStarted) {
+      ImGui::TextColored(kYellow, "%s", s.toast.c_str());
+    } else {
+      const char* labels[] = {"Update now", "Later"};
+      for (int i = 0; i < 2; ++i) {
+        const bool selected = (i == s.dialogIndex);
+        if (selected) ImGui::PushStyleColor(ImGuiCol_Text, kYellow);
+        ImGui::Text("%s%s", selected ? "> " : "  ", labels[i]);
+        if (selected) ImGui::PopStyleColor();
+        if (i == 0) ImGui::SameLine(0, 60);
+      }
+      ImGui::Separator();
+      ImGui::TextDisabled("Left/Right: choose   Cross: select   Circle: back");
+    }
   }
   ImGui::End();
 }
 
 void draw_toast(AppState& s) {
-  if (s.toast.empty()) return;
+  if (s.toast.empty() || s.installStarted) return;
   ImGuiViewport* vp = ImGui::GetMainViewport();
   ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + 40, vp->Pos.y + vp->Size.y - 140));
   ImGui::SetNextWindowBgAlpha(0.9f);
@@ -185,16 +227,20 @@ int run_app() {
     return 1;
   }
 
-  SDL_Window* window =
-      SDL_CreateWindow("Pacman", 0, 0, kWidth, kHeight, SDL_WINDOW_FULLSCREEN);
+  SDL_Window* window = SDL_CreateWindow("Pacman", 0, 0, kWidth, kHeight, SDL_WINDOW_FULLSCREEN);
   if (!window) {
     SDL_Quit();
     return 1;
   }
 
-  SDL_Renderer* renderer = SDL_CreateRenderer(
-      window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+  SDL_Renderer* renderer =
+      SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
   if (!renderer) renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
+  if (!renderer) {
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 1;
+  }
 
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
@@ -208,7 +254,10 @@ int run_app() {
 
   AppState state;
   state.config = config_load(config_path());
+  const HttpGetFn http =
+      make_platform_http(find_asset("assets/cacert.pem"), state.config.insecureTls);
 
+  bool startupCheckPending = !state.config.skipUpdateCheck;
   bool running = true;
   while (running) {
     InputState in = poll_input();
@@ -218,14 +267,23 @@ int run_app() {
     soft_renderer_new_frame();
     ImGui::NewFrame();
 
-    handle_input(state, in);
+    handle_input(state, in, http);
     draw(state);
 
     ImGui::Render();
     soft_renderer_render_draw_data(ImGui::GetDrawData());
     SDL_RenderPresent(renderer);
 
+    if (startupCheckPending) {
+      startupCheckPending = false;
+      apply_startup_check(state, check_for_update(state.config.updateRepo, current_version(), http));
+    }
+
     if (state.quitRequested) running = false;
+    if (state.installStarted) {
+      SDL_Delay(3000);
+      running = false;
+    }
   }
 
   soft_renderer_shutdown();

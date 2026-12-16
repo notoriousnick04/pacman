@@ -58,6 +58,9 @@ PKG_DEPS := $(PKGDIR)/eboot.bin \
             $(PKGDIR)/sce_module/libc.prx \
             $(PKGDIR)/sce_module/libSceFios2.prx
 
+ASSETS := $(filter-out assets/icon0.png,$(shell find assets -type f))
+PKG_DEPS += $(patsubst assets/%,$(PKGDIR)/assets/%,$(ASSETS))
+
 pkg: ps4 $(PKG)
 
 $(PKG): $(PKG_DEPS)
@@ -96,6 +99,10 @@ $(PKGDIR)/sce_module/%.prx: pkg/sce_module/%.prx
 	@mkdir -p $(dir $@)
 	cp $< $@
 
+$(PKGDIR)/assets/%: assets/%
+	@mkdir -p $(dir $@)
+	cp $< $@
+
 clean:
 	rm -rf $(BUILD)
 
@@ -103,7 +110,7 @@ clean:
 
 HOST_CXX      ?= g++
 HOST_CXXFLAGS := -std=c++17 -Wall -Wextra -I src -I tests -I third_party/cjson
-TEST_SRCS     := $(wildcard tests/*.cpp) $(wildcard src/core/*.cpp) src/ui/raster.cpp $(wildcard src/platform/host/*.cpp) $(wildcard third_party/cjson/*.c)
+TEST_SRCS     := $(wildcard tests/*.cpp) $(wildcard src/core/*.cpp) src/ui/raster.cpp src/ui/flow.cpp $(wildcard src/platform/host/*.cpp) $(wildcard third_party/cjson/*.c)
 TEST_BIN      := $(BUILD)/run_tests
 
 test: $(TEST_BIN)

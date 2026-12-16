@@ -7,11 +7,11 @@ links from your phone.
 
 ```
 +------------------------------------------------------+
-| PACMAN  v0.1.1                                       |
+| PACMAN  v0.0.1                                       |
 +------------------------------------------------------+
 |                                                      |
 |   No downloads yet.                                  |
-|   Pasting PKG links arrives in v0.2.                  |
+|   OPEN WEB SETUP TO PASTE LINKS                       |
 |                                                      |
 +------------------------------------------------------+
 | Cross: select    Circle: back    Options: menu        |

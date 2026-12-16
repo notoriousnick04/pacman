@@ -15,6 +15,3 @@ std::string bgft_error_message(int code);
 // service. Returns ok once the install task has started.
 using InstallPkgFn = std::function<BgftResult(const std::string& pkgPath)>;
 InstallPkgFn make_platform_install_pkg();
-
-// Initializes the install service early (main thread, app startup).
-void install_prewarm();

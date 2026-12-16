@@ -53,6 +53,33 @@ void respond(int fd, int status, const char* reason, const std::string& body,
   send_all(fd, head + body);
 }
 
+bool read_asset(const char* rel, std::string& out) {
+  const char* prefixes[] = {"app0:/", "/app0/", ""};
+  for (const char* prefix : prefixes) {
+    FILE* f = std::fopen((std::string(prefix) + rel).c_str(), "rb");
+    if (!f) continue;
+    char buf[4096];
+    size_t n;
+    while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0) out.append(buf, n);
+    std::fclose(f);
+    return true;
+  }
+  return false;
+}
+
+void respond_font(int fd) {
+  std::string font;
+  if (!read_asset("assets/fonts/pixel.ttf", font)) {
+    respond(fd, 404, "Not Found", "no font");
+    return;
+  }
+  std::string head = "HTTP/1.1 200 OK\r\n";
+  head += "Content-Type: font/ttf\r\n";
+  head += "Content-Length: " + std::to_string(font.size()) + "\r\n";
+  head += "Connection: close\r\n\r\n";
+  send_all(fd, head + font);
+}
+
 void redirect(int fd, const std::string& location) {
   respond(fd, 303, "See Other", "", "Location: " + location + "\r\n");
 }
@@ -112,8 +139,13 @@ void handle_client(int fd) {
 
   const std::string base = "/" + g_token;
   if (head.path != base && head.path != base + "/" && head.path != base + "/submit-key" &&
-      head.path != base + "/submit-links") {
+      head.path != base + "/submit-links" && head.path != base + "/pixel.ttf") {
     respond(fd, 403, "Forbidden", "forbidden");
+    return;
+  }
+
+  if (head.method == "GET" && head.path == base + "/pixel.ttf") {
+    respond_font(fd);
     return;
   }
 

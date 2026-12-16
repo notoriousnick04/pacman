@@ -51,20 +51,31 @@ bool ensure_bgft_init() {
   if (g_initialized) return true;
   if (!g_init_error.empty()) return false;
 
-  // These system modules must be loaded before their functions are usable;
-  // calling into an unloaded module can hang or crash the process.
-  if (!load_module(ORBIS_SYSMODULE_INTERNAL_USER_SERVICE, "user service") ||
-      !load_module(ORBIS_SYSMODULE_INTERNAL_APP_INST_UTIL, "app inst util") ||
-      !load_module(ORBIS_SYSMODULE_INTERNAL_BGFT, "bgft")) {
-    g_init_error = "required system modules are not available";
+  // Fail-soft module loading: only BGFT (and UserService, for the user id)
+  // are needed to register an install task. Calling into a module that
+  // failed to load can hang the process, so availability is tracked.
+  const bool user_service = load_module(ORBIS_SYSMODULE_INTERNAL_USER_SERVICE, "user service");
+  const bool app_inst_util = load_module(ORBIS_SYSMODULE_INTERNAL_APP_INST_UTIL, "app inst util");
+  const bool bgft = load_module(ORBIS_SYSMODULE_INTERNAL_BGFT, "bgft");
+  if (!bgft) {
+    g_init_error = "BGFT system module is not available";
+    return false;
+  }
+  if (!user_service) {
+    g_init_error = "user service module is not available";
     return false;
   }
 
-  int32_t rv = sceAppInstUtilInitialize();
-  app_log("bgft: sceAppInstUtilInitialize %s", hex(rv).c_str());
-  if (rv != 0) {
-    g_init_error = "AppInstUtil init failed " + hex(rv);
-    return false;
+  int32_t rv = 0;
+  if (app_inst_util) {
+    rv = sceAppInstUtilInitialize();
+    app_log("bgft: sceAppInstUtilInitialize %s", hex(rv).c_str());
+    if (rv != 0) {
+      app_log("bgft: continuing without AppInstUtil init");
+      rv = 0;
+    }
+  } else {
+    app_log("bgft: skipping AppInstUtil init (module unavailable)");
   }
 
   g_heap = std::malloc(kBgftHeapSize);

@@ -3,13 +3,16 @@
 #include <dlfcn.h>
 #include <orbis/AppInstUtil.h>
 #include <orbis/Bgft.h>
+#include <orbis/Sysmodule.h>
 #include <orbis/UserService.h>
-#include <orbis/_types/user.h>
-#include <sys/mman.h>
+#include <orbis/_types/sysmodule.h>
 
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 #include "app_info.h"
+#include "core/log.hpp"
 
 namespace {
 
@@ -17,13 +20,18 @@ constexpr size_t kBgftHeapSize = 0x100000;
 
 bool g_initialized = false;
 void* g_heap = nullptr;
-int32_t g_user_id = 0;
 std::string g_init_error;
 
 std::string hex(int code) {
   char buf[16];
   std::snprintf(buf, sizeof(buf), "0x%08X", static_cast<unsigned>(code));
   return buf;
+}
+
+bool load_module(OrbisSysModuleInternal id, const char* name) {
+  const uint32_t rv = sceSysmoduleLoadModuleInternal(id);
+  app_log("bgft: load %s = %s", name, hex(static_cast<int>(rv)).c_str());
+  return rv == 0;
 }
 
 using DebugRegisterFn = int32_t (*)(OrbisBgftDownloadParam*, OrbisBgftTaskId*);
@@ -43,32 +51,36 @@ bool ensure_bgft_init() {
   if (g_initialized) return true;
   if (!g_init_error.empty()) return false;
 
+  // These system modules must be loaded before their functions are usable;
+  // calling into an unloaded module can hang or crash the process.
+  if (!load_module(ORBIS_SYSMODULE_INTERNAL_USER_SERVICE, "user service") ||
+      !load_module(ORBIS_SYSMODULE_INTERNAL_APP_INST_UTIL, "app inst util") ||
+      !load_module(ORBIS_SYSMODULE_INTERNAL_BGFT, "bgft")) {
+    g_init_error = "required system modules are not available";
+    return false;
+  }
+
   int32_t rv = sceAppInstUtilInitialize();
+  app_log("bgft: sceAppInstUtilInitialize %s", hex(rv).c_str());
   if (rv != 0) {
     g_init_error = "AppInstUtil init failed " + hex(rv);
     return false;
   }
 
-  if (sceUserServiceInitialize(nullptr) != 0 ||
-      sceUserServiceGetForegroundUser(&g_user_id) != 0 || g_user_id == 0) {
-    g_init_error = "could not get the foreground user";
+  g_heap = std::malloc(kBgftHeapSize);
+  if (!g_heap) {
+    g_init_error = "out of memory for BGFT heap";
     return false;
   }
-  sceUserServiceTerminate();
-
-  g_heap = mmap(nullptr, kBgftHeapSize, PROT_READ | PROT_WRITE,
-                MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-  if (g_heap == MAP_FAILED) {
-    g_init_error = "mmap for BGFT heap failed";
-    return false;
-  }
+  std::memset(g_heap, 0, kBgftHeapSize);
 
   OrbisBgftInitParams params{};
   params.heap = g_heap;
   params.heapSize = kBgftHeapSize;
   rv = sceBgftServiceIntInit(&params);
+  app_log("bgft: sceBgftServiceIntInit %s", hex(rv).c_str());
   if (rv != 0 && rv != 0x80990001) {  // already initialized is fine
-    munmap(g_heap, kBgftHeapSize);
+    std::free(g_heap);
     g_heap = nullptr;
     g_init_error = "BGFT init failed " + hex(rv);
     return false;
@@ -78,14 +90,24 @@ bool ensure_bgft_init() {
   return true;
 }
 
+int32_t foreground_user() {
+  int32_t uid = -1;
+  const int32_t rv = sceUserServiceGetForegroundUser(&uid);
+  app_log("bgft: foreground user rv=%s uid=%d", hex(rv).c_str(), uid);
+  return rv == 0 ? uid : -1;
+}
+
 }  // namespace
 
 BgftInstallFn make_platform_bgft() {
   return [](const std::string& pkgUrl, unsigned long pkgSize) -> BgftResult {
     if (!ensure_bgft_init()) return {false, 0, g_init_error};
 
+    const int32_t uid = foreground_user();
+    if (uid < 0) return {false, 0, "could not get the foreground user"};
+
     OrbisBgftDownloadParam params{};
-    params.userId = g_user_id;
+    params.userId = uid;
     params.entitlementType = 5;
     params.id = app::kContentId;
     params.contentUrl = pkgUrl.c_str();
@@ -99,12 +121,16 @@ BgftInstallFn make_platform_bgft() {
 
     OrbisBgftTaskId task_id = -1;
     int32_t rv = sceBgftServiceIntDownloadRegisterTask(&params, &task_id);
+    app_log("bgft: register %s task=%d", hex(rv).c_str(), static_cast<int>(task_id));
     if (rv != 0 && rv != 0x80990088) {  // 0x80990088: already installed
       if (DebugRegisterFn debug = debug_register_fn()) {
         OrbisBgftTaskId debug_task = -1;
-        if (debug(&params, &debug_task) == 0 && debug_task != -1) {
-          task_id = debug_task;
+        const int32_t debug_rv = debug(&params, &debug_task);
+        app_log("bgft: debug register %s task=%d", hex(debug_rv).c_str(),
+                static_cast<int>(debug_task));
+        if (debug_rv == 0 && debug_task != -1) {
           rv = 0;
+          task_id = debug_task;
         }
       }
     }
@@ -112,6 +138,7 @@ BgftInstallFn make_platform_bgft() {
     if (task_id == -1) return {false, 0, "BGFT returned no task id"};
 
     rv = sceBgftServiceIntDownloadStartTask(task_id);
+    app_log("bgft: start %s", hex(rv).c_str());
     if (rv != 0) {
       sceBgftServiceIntDownloadUnregisterTask(task_id);
       return {false, rv, bgft_error_message(rv)};

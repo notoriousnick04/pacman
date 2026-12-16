@@ -1,7 +1,15 @@
 OO_PS4_TOOLCHAIN ?= $(HOME)/opt/orbis/OpenOrbis/PS4Toolchain
 TOOLCHAIN := $(OO_PS4_TOOLCHAIN)
+TOOL      := $(TOOLCHAIN)/bin/linux
+export OO_PS4_TOOLCHAIN := $(TOOLCHAIN)
+export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT := 1
 
 BUILD := build
+
+TITLE      := Pacman
+VERSION    := 01.00
+TITLE_ID   := PKGM00001
+CONTENT_ID := IV0000-PKGM00001_00-PACMAN0000000001
 
 CC  := clang
 CXX := clang++
@@ -16,7 +24,7 @@ LDFLAGS  := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
 SRCS := $(shell find src -name '*.cpp')
 OBJS := $(patsubst src/%.cpp,$(BUILD)/obj/%.o,$(SRCS))
 
-.PHONY: ps4 clean
+.PHONY: ps4 pkg clean
 
 ps4: $(BUILD)/pacman.elf
 
@@ -27,6 +35,57 @@ $(BUILD)/pacman.elf: $(OBJS)
 $(BUILD)/obj/%.o: src/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+# ---- PKG packaging -----------------------------------------------------
+
+PKGDIR := $(BUILD)/pkg
+GP4    := $(PKGDIR)/pacman.gp4
+PKG    := $(BUILD)/pacman.pkg
+
+PKG_DEPS := $(PKGDIR)/eboot.bin \
+            $(PKGDIR)/sce_sys/param.sfo \
+            $(PKGDIR)/sce_sys/icon0.png \
+            $(PKGDIR)/sce_sys/about/right.sprx \
+            $(PKGDIR)/sce_module/libc.prx \
+            $(PKGDIR)/sce_module/libSceFios2.prx
+
+pkg: ps4 $(PKG)
+
+$(PKG): $(PKG_DEPS)
+	cd $(PKGDIR) && $(TOOL)/create-gp4 -out pacman.gp4 --content-id=$(CONTENT_ID) \
+		--files "$$(find . -type f ! -name pacman.gp4 | sed 's|^\./||' | tr '\n' ' ')"
+	bash tools/make_pkg.sh $(GP4) $(BUILD)
+	mv $(BUILD)/$(CONTENT_ID).pkg $@
+
+$(PKGDIR)/eboot.bin: $(BUILD)/pacman.elf
+	@mkdir -p $(dir $@)
+	$(TOOL)/create-fself -in=$< -out=$(BUILD)/pacman.oelf --eboot $@ --paid 0x3800000000000011
+
+$(PKGDIR)/sce_sys/param.sfo: Makefile
+	@mkdir -p $(dir $@)
+	$(TOOL)/PkgTool.Core sfo_new $@
+	$(TOOL)/PkgTool.Core sfo_setentry $@ APP_TYPE --type Integer --maxsize 4 --value 1
+	$(TOOL)/PkgTool.Core sfo_setentry $@ APP_VER --type Utf8 --maxsize 8 --value '$(VERSION)'
+	$(TOOL)/PkgTool.Core sfo_setentry $@ ATTRIBUTE --type Integer --maxsize 4 --value 0
+	$(TOOL)/PkgTool.Core sfo_setentry $@ CATEGORY --type Utf8 --maxsize 4 --value 'gd'
+	$(TOOL)/PkgTool.Core sfo_setentry $@ CONTENT_ID --type Utf8 --maxsize 48 --value '$(CONTENT_ID)'
+	$(TOOL)/PkgTool.Core sfo_setentry $@ DOWNLOAD_DATA_SIZE --type Integer --maxsize 4 --value 0
+	$(TOOL)/PkgTool.Core sfo_setentry $@ SYSTEM_VER --type Integer --maxsize 4 --value 0
+	$(TOOL)/PkgTool.Core sfo_setentry $@ TITLE --type Utf8 --maxsize 128 --value '$(TITLE)'
+	$(TOOL)/PkgTool.Core sfo_setentry $@ TITLE_ID --type Utf8 --maxsize 12 --value '$(TITLE_ID)'
+	$(TOOL)/PkgTool.Core sfo_setentry $@ VERSION --type Utf8 --maxsize 8 --value '$(VERSION)'
+
+$(PKGDIR)/sce_sys/icon0.png: assets/icon0.png
+	@mkdir -p $(dir $@)
+	cp $< $@
+
+$(PKGDIR)/sce_sys/about/right.sprx: pkg/sce_sys/about/right.sprx
+	@mkdir -p $(dir $@)
+	cp $< $@
+
+$(PKGDIR)/sce_module/%.prx: pkg/sce_module/%.prx
+	@mkdir -p $(dir $@)
+	cp $< $@
 
 clean:
 	rm -rf $(BUILD)

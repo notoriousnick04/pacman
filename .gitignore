@@ -3,3 +3,4 @@ build/
 toolchain/
 .dotnet/
 .superpowers/
+tools/.cache/

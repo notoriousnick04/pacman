@@ -12,9 +12,10 @@ TEST(options_activate_toggles_skip) {
   CHECK(s.config.skipUpdateCheck != before);
 }
 
-TEST(options_activate_exit) {
-  AppState s; s.optionsIndex = 3;
-  CHECK(options_activate(s) == FlowAction::Quit);
+TEST(options_activate_about) {
+  AppState s; s.optionsIndex = 2;
+  CHECK(options_activate(s) == FlowAction::None);
+  CHECK(!s.toast.empty());
 }
 
 TEST(available_update_opens_dialog) {

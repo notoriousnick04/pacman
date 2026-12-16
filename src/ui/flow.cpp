@@ -14,9 +14,6 @@ FlowAction options_activate(AppState& s) {
       s.toast = std::string(app::kName) + " v" + app::kVersion + " - updates from " +
                 app::kUpdateRepo;
       return FlowAction::None;
-    case 3:
-      s.quitRequested = true;
-      return FlowAction::Quit;
     default:
       return FlowAction::None;
   }

@@ -51,16 +51,6 @@ std::vector<SceHttpsData> g_caRecords;
 std::vector<const SceHttpsData*> g_caList;  // what sceHttpsLoadCert gets
 
 using SetRecvTimeoutFn = int (*)(int32_t, uint32_t);
-using SetHeaderMaxSizeFn = int (*)(int32_t, size_t);
-
-SetHeaderMaxSizeFn header_max_size_fn() {
-  static SetHeaderMaxSizeFn fn = []() -> SetHeaderMaxSizeFn {
-    void* lib = dlopen("/system/common/lib/libSceHttp.sprx", RTLD_LAZY);
-    if (!lib) return nullptr;
-    return reinterpret_cast<SetHeaderMaxSizeFn>(dlsym(lib, "sceHttpSetResponseHeaderMaxSize"));
-  }();
-  return fn;
-}
 
 // The SDK header declares this without its real parameters; resolve the export.
 SetRecvTimeoutFn recv_timeout_fn() {
@@ -189,13 +179,6 @@ HttpGetFn make_platform_http(const std::string& caBundlePath, bool insecure) {
     sceHttpSetResolveTimeOut(tmpl, kTimeoutUsec);
     if (SetRecvTimeoutFn set_recv_timeout = recv_timeout_fn()) {
       set_recv_timeout(tmpl, kTimeoutUsec);
-    }
-    if (SetHeaderMaxSizeFn set_header_max = header_max_size_fn()) {
-      // GitHub's redirect headers exceed the default limit (0x80431073).
-      const int32_t rv = set_header_max(tmpl, 32 * 1024);
-      app_log("http: header max size set: %s", hex(rv).c_str());
-    } else {
-      app_log("http: sceHttpSetResponseHeaderMaxSize not resolved");
     }
     if (insecure) {
       sceHttpsDisableOption(tmpl, kHttpsFlagCnCheck | kHttpsFlagVerifyError);

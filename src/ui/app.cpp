@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <signal.h>
 #include <thread>
+#include <unistd.h>
 
 #include "app_info.h"
 #include "core/bgft.hpp"
@@ -20,6 +21,7 @@
 #include "ui/flow.hpp"
 #include "ui/input.hpp"
 #include "ui/soft_renderer.hpp"
+#include "ui/theme.hpp"
 
 namespace {
 
@@ -39,16 +41,17 @@ void install_crash_handlers() {
 
 constexpr int kWidth = 1920;
 constexpr int kHeight = 1080;
-constexpr int kOptionsCount = 4;
+constexpr int kOptionsCount = 3;
 
 const char* kOptions[kOptionsCount] = {
-    "Check for updates",
-    "Skip check on startup",
-    "About",
-    "Exit",
+    "CHECK FOR UPDATES",
+    "SKIP CHECK ON STARTUP",
+    "ABOUT",
 };
 
-const ImVec4 kYellow(1.0f, 0.80f, 0.0f, 1.0f);
+ImFont* g_font_small = nullptr;
+ImFont* g_font_body = nullptr;
+ImFont* g_font_title = nullptr;
 
 std::string config_path() { return std::string(app::kDataDir) + "/config.json"; }
 
@@ -92,22 +95,51 @@ bool poll_check(UpdateCheck& out) {
   return true;
 }
 
-ImFont* load_font(ImGuiIO& io) {
-  std::string path = find_asset("assets/fonts/ui.ttf");
+void load_fonts(ImGuiIO& io) {
+  const std::string path = find_asset("assets/fonts/pixel.ttf");
   app_log("font path: %s", path.c_str());
-  if (ImFont* font = io.Fonts->AddFontFromFileTTF(path.c_str(), 30.0f)) return font;
-  app_log("font load failed, using default");
-  return io.Fonts->AddFontDefault();
+  g_font_title = io.Fonts->AddFontFromFileTTF(path.c_str(), 40.0f);
+  g_font_body = io.Fonts->AddFontFromFileTTF(path.c_str(), 24.0f);
+  g_font_small = io.Fonts->AddFontFromFileTTF(path.c_str(), 16.0f);
+  if (!g_font_body) {
+    app_log("font load failed, using default");
+    g_font_body = io.Fonts->AddFontDefault();
+    g_font_title = g_font_body;
+    g_font_small = g_font_body;
+  }
+  if (!g_font_title) g_font_title = g_font_body;
+  if (!g_font_small) g_font_small = g_font_body;
 }
 
 void apply_style() {
   ImGui::StyleColorsDark();
   ImGuiStyle& style = ImGui::GetStyle();
-  style.WindowRounding = 12.0f;
-  style.FrameRounding = 8.0f;
-  style.ItemSpacing = ImVec2(12, 14);
-  style.WindowPadding = ImVec2(32, 28);
-  ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+  style.WindowRounding = 0.0f;
+  style.FrameRounding = 0.0f;
+  style.WindowPadding = ImVec2(0, 0);
+  style.ItemSpacing = ImVec2(8, 8);
+  style.Colors[ImGuiCol_WindowBg] = ImVec4(0, 0, 0, 1);
+  style.Colors[ImGuiCol_Text] = ImVec4(1, 1, 1, 1);
+}
+
+float text_width(ImFont* font, const char* text) {
+  ImGui::PushFont(font);
+  const float w = ImGui::CalcTextSize(text).x;
+  ImGui::PopFont();
+  return w;
+}
+
+void text_at(ImVec2 pos, const char* text, ImU32 color, ImFont* font) {
+  ImGui::SetCursorScreenPos(pos);
+  ImGui::PushFont(font);
+  ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(color), "%s", text);
+  ImGui::PopFont();
+}
+
+void centered_text(float y, const char* text, ImU32 color, ImFont* font) {
+  ImGuiViewport* vp = ImGui::GetMainViewport();
+  const float x = vp->Pos.x + (vp->Size.x - text_width(font, text)) / 2.0f;
+  text_at(ImVec2(x, y), text, color, font);
 }
 
 void handle_input(AppState& s, const InputState& in, const HttpGetFn& http) {
@@ -154,22 +186,33 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http) {
 }
 
 void draw_header() {
-  ImGui::PushStyleColor(ImGuiCol_Text, kYellow);
-  ImGui::TextUnformatted("PACMAN");
-  ImGui::PopStyleColor();
-  ImGui::SameLine();
-  ImGui::TextDisabled("v%s", app::kVersion);
-  ImGui::Separator();
+  ImGuiViewport* vp = ImGui::GetMainViewport();
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  theme::pacman(dl, ImVec2(vp->Pos.x + 100, vp->Pos.y + 102), 26.0f, 0.5f);
+  text_at(ImVec2(vp->Pos.x + 150, vp->Pos.y + 70), "PACMAN", theme::kYellow, g_font_title);
+
+  char version[32];
+  std::snprintf(version, sizeof(version), "v%s", app::kVersion);
+  const float w = text_width(g_font_small, version);
+  text_at(ImVec2(vp->Pos.x + vp->Size.x - 70 - w, vp->Pos.y + 88), version, theme::kDim,
+          g_font_small);
 }
 
 void draw_downloads(AppState& s) {
-  ImGui::Dummy(ImVec2(0, 60));
-  ImGui::TextDisabled("No downloads yet.");
-  ImGui::TextDisabled("Pasting PKG links arrives in v0.2.");
+  ImGuiViewport* vp = ImGui::GetMainViewport();
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const float cx = vp->Pos.x + vp->Size.x / 2.0f;
+
+  theme::ghost(dl, ImVec2(cx, vp->Pos.y + 300), 140.0f, theme::kGhostPink);
+
+  centered_text(vp->Pos.y + 560, "NO DOWNLOADS YET", theme::kWhite, g_font_title);
+  centered_text(vp->Pos.y + 640, "PASTING PKG LINKS ARRIVES IN v0.2", theme::kDim, g_font_body);
+
   if (s.update.status == UpdateCheck::Status::Available) {
-    ImGui::Dummy(ImVec2(0, 20));
-    ImGui::TextColored(kYellow, "Update v%s available - Options > Check for updates",
-                       version_to_string(s.update.latest).c_str());
+    char line[128];
+    std::snprintf(line, sizeof(line), "UPDATE v%s AVAILABLE - OPTIONS > CHECK FOR UPDATES",
+                  version_to_string(s.update.latest).c_str());
+    centered_text(vp->Pos.y + 720, line, theme::kYellow, g_font_body);
   }
 }
 
@@ -177,22 +220,40 @@ void draw_options(AppState& s) {
   ImGuiViewport* vp = ImGui::GetMainViewport();
   ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x / 2, vp->Pos.y + vp->Size.y / 2),
                          ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-  ImGui::SetNextWindowSize(ImVec2(760, 0));
-  if (ImGui::Begin("Options", nullptr,
-                   ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-                       ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings)) {
+  ImGui::SetNextWindowSize(ImVec2(940, 480));
+
+  if (ImGui::Begin("##options", nullptr,
+                   ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                       ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+                       ImGuiWindowFlags_NoSavedSettings)) {
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 wp = ImGui::GetWindowPos();
+    const ImVec2 ws = ImGui::GetWindowSize();
+    theme::maze_frame(dl, wp, ImVec2(wp.x + ws.x, wp.y + ws.y));
+
+    const float title_w = text_width(g_font_title, "OPTIONS");
+    text_at(ImVec2(wp.x + (ws.x - title_w) / 2, wp.y + 46), "OPTIONS", theme::kYellow,
+            g_font_title);
+
     for (int i = 0; i < kOptionsCount; ++i) {
       const bool selected = (i == s.optionsIndex);
-      if (selected) ImGui::PushStyleColor(ImGuiCol_Text, kYellow);
-      ImGui::Text("%s%s", selected ? "> " : "  ", kOptions[i]);
-      if (selected) ImGui::PopStyleColor();
+      const float y = wp.y + 160 + i * 84;
+      if (selected) {
+        theme::pacman(dl, ImVec2(wp.x + 90, y + 14), 13.0f, 0.6f);
+      }
+      text_at(ImVec2(wp.x + 130, y), kOptions[i], selected ? theme::kYellow : theme::kWhite,
+              g_font_body);
       if (i == 1) {
-        ImGui::SameLine();
-        ImGui::TextColored(kYellow, "%s", s.config.skipUpdateCheck ? "[x]" : "[ ]");
+        const char* value = s.config.skipUpdateCheck ? "[ON]" : "[OFF]";
+        text_at(ImVec2(wp.x + 130 + text_width(g_font_body, kOptions[i]) + 24, y), value,
+                theme::kYellow, g_font_body);
       }
     }
-    ImGui::Separator();
-    ImGui::TextDisabled("Cross: select   Circle: back");
+
+    const char* hint = "X SELECT   O BACK";
+    const float hint_w = text_width(g_font_small, hint);
+    text_at(ImVec2(wp.x + (ws.x - hint_w) / 2, wp.y + ws.y - 60), hint, theme::kDim,
+            g_font_small);
   }
   ImGui::End();
 }
@@ -201,26 +262,53 @@ void draw_update_dialog(AppState& s) {
   ImGuiViewport* vp = ImGui::GetMainViewport();
   ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x / 2, vp->Pos.y + vp->Size.y / 2),
                          ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-  ImGui::SetNextWindowSize(ImVec2(860, 0));
-  if (ImGui::Begin("Update", nullptr,
-                   ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-                       ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings)) {
-    ImGui::Text("New version v%s available (you have v%s).",
-                version_to_string(s.update.latest).c_str(), app::kVersion);
-    ImGui::Separator();
+  ImGui::SetNextWindowSize(ImVec2(1060, 440));
+
+  if (ImGui::Begin("##update", nullptr,
+                   ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                       ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+                       ImGuiWindowFlags_NoSavedSettings)) {
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 wp = ImGui::GetWindowPos();
+    const ImVec2 ws = ImGui::GetWindowSize();
+    theme::maze_frame(dl, wp, ImVec2(wp.x + ws.x, wp.y + ws.y));
+
+    const float title_w = text_width(g_font_title, "UPDATE");
+    text_at(ImVec2(wp.x + (ws.x - title_w) / 2, wp.y + 46), "UPDATE", theme::kYellow,
+            g_font_title);
+
     if (s.installStarted) {
-      ImGui::TextColored(kYellow, "%s", s.toast.c_str());
+      const char* msg = "INSTALLING IN BACKGROUND...";
+      const float w = text_width(g_font_body, msg);
+      text_at(ImVec2(wp.x + (ws.x - w) / 2, wp.y + 200), msg, theme::kYellow, g_font_body);
     } else {
-      const char* labels[] = {"Update now", "Later"};
+      char line[128];
+      std::snprintf(line, sizeof(line), "NEW VERSION v%s AVAILABLE",
+                    version_to_string(s.update.latest).c_str());
+      float w = text_width(g_font_body, line);
+      text_at(ImVec2(wp.x + (ws.x - w) / 2, wp.y + 150), line, theme::kWhite, g_font_body);
+
+      std::snprintf(line, sizeof(line), "YOU HAVE v%s", app::kVersion);
+      w = text_width(g_font_body, line);
+      text_at(ImVec2(wp.x + (ws.x - w) / 2, wp.y + 200), line, theme::kDim, g_font_body);
+
+      const char* labels[2] = {"UPDATE NOW", "LATER"};
+      float widths[2] = {text_width(g_font_body, labels[0]), text_width(g_font_body, labels[1])};
+      const float gap = 160.0f;
+      const float total = widths[0] + widths[1] + gap;
+      float x = wp.x + (ws.x - total) / 2;
       for (int i = 0; i < 2; ++i) {
         const bool selected = (i == s.dialogIndex);
-        if (selected) ImGui::PushStyleColor(ImGuiCol_Text, kYellow);
-        ImGui::Text("%s%s", selected ? "> " : "  ", labels[i]);
-        if (selected) ImGui::PopStyleColor();
-        if (i == 0) ImGui::SameLine(0, 60);
+        if (selected) theme::pacman(dl, ImVec2(x - 34, wp.y + 300 + 14), 13.0f, 0.6f);
+        text_at(ImVec2(x, wp.y + 300), labels[i], selected ? theme::kYellow : theme::kWhite,
+                g_font_body);
+        x += widths[i] + gap;
       }
-      ImGui::Separator();
-      ImGui::TextDisabled("Left/Right: choose   Cross: select   Circle: back");
+
+      const char* hint = "LEFT/RIGHT CHOOSE   X SELECT   O BACK";
+      const float hint_w = text_width(g_font_small, hint);
+      text_at(ImVec2(wp.x + (ws.x - hint_w) / 2, wp.y + ws.y - 60), hint, theme::kDim,
+              g_font_small);
     }
   }
   ImGui::End();
@@ -229,12 +317,18 @@ void draw_update_dialog(AppState& s) {
 void draw_toast(AppState& s) {
   if (s.toast.empty() || s.installStarted) return;
   ImGuiViewport* vp = ImGui::GetMainViewport();
-  ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + 40, vp->Pos.y + vp->Size.y - 140));
-  ImGui::SetNextWindowBgAlpha(0.9f);
+  ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + 60, vp->Pos.y + vp->Size.y - 170));
   if (ImGui::Begin("##toast", nullptr,
                    ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing)) {
-    ImGui::TextUnformatted(s.toast.c_str());
+                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
+                       ImGuiWindowFlags_NoBackground)) {
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 wp = ImGui::GetWindowPos();
+    const float w = text_width(g_font_body, s.toast.c_str()) + 60;
+    const float h = 70;
+    dl->AddRectFilled(wp, ImVec2(wp.x + w, wp.y + h), theme::kBlack);
+    dl->AddRect(wp, ImVec2(wp.x + w, wp.y + h), theme::kYellow, 0, 0, 2.0f);
+    text_at(ImVec2(wp.x + 30, wp.y + (h - 24) / 2), s.toast.c_str(), theme::kYellow, g_font_body);
   }
   ImGui::End();
 }
@@ -247,16 +341,18 @@ void draw(AppState& s) {
                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
                    ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
                    ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBringToFrontOnFocus |
-                       ImGuiWindowFlags_NoBackground);
+                   ImGuiWindowFlags_NoBackground);
+
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  theme::maze_frame(dl, ImVec2(vp->Pos.x + 30, vp->Pos.y + 30), ImVec2(vp->Pos.x + vp->Size.x - 30, vp->Pos.y + vp->Size.y - 30));
 
   draw_header();
-  ImGui::Dummy(ImVec2(0, 40));
-  ImGui::BeginChild("##content", ImVec2(0, vp->Size.y - 240));
   if (s.screen == Screen::Downloads) draw_downloads(s);
-  ImGui::EndChild();
 
-  ImGui::Separator();
-  ImGui::TextDisabled("Cross: select   Circle: back   Options: menu");
+  const char* hint = "X SELECT    O BACK    OPTIONS MENU";
+  const float hint_w = text_width(g_font_small, hint);
+  text_at(ImVec2(vp->Pos.x + (vp->Size.x - hint_w) / 2, vp->Pos.y + vp->Size.y - 90), hint,
+          theme::kDim, g_font_small);
   ImGui::End();
 
   if (s.screen == Screen::Options) draw_options(s);
@@ -300,7 +396,7 @@ int run_app() {
   app_log("imgui context ok");
   ImGuiIO& io = ImGui::GetIO();
   io.IniFilename = nullptr;
-  load_font(io);
+  load_fonts(io);
   apply_style();
   ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
   app_log("sdl2 backend ok");
@@ -341,7 +437,7 @@ int run_app() {
 
     if (startupCheckPending) {
       startupCheckPending = false;
-      state.toast = "Checking for updates...";
+      state.toast = "CHECKING FOR UPDATES...";
       start_check(http, state.config.updateRepo);
       dirty = true;
     }
@@ -435,5 +531,7 @@ int run_app() {
   app_log("shutdown: window done");
   SDL_Quit();
   app_log("shutdown: sdl done");
-  return 0;
+  // Terminate the PS4 process directly: returning from main crashes during
+  // CRT teardown on the console.
+  _exit(0);
 }

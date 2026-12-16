@@ -6,6 +6,8 @@
 
 #include <imgui_impl_sdl2.h>
 
+#include "core/log.hpp"
+
 namespace {
 
 SDL_GameController* g_controller = nullptr;
@@ -68,6 +70,7 @@ InputState poll_input() {
         if (!g_joystick) g_joystick = SDL_JoystickOpen(e.jdevice.which);
         break;
       case SDL_CONTROLLERBUTTONDOWN:
+        app_log("raw: controller button=%d", e.cbutton.button);
         switch (e.cbutton.button) {
           case SDL_CONTROLLER_BUTTON_DPAD_UP: in.up = true; break;
           case SDL_CONTROLLER_BUTTON_DPAD_DOWN: in.down = true; break;
@@ -81,7 +84,7 @@ InputState poll_input() {
         }
         break;
       case SDL_CONTROLLERAXISMOTION:
-        if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY) {
+        if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY && (e.caxis.value < -8000 || e.caxis.value > 8000)) {
           const bool up = e.caxis.value < -kAxisThreshold;
           const bool down = e.caxis.value > kAxisThreshold;
           if (up && !g_stick_up) in.up = true;
@@ -91,6 +94,7 @@ InputState poll_input() {
         }
         break;
       case SDL_JOYBUTTONDOWN:
+        app_log("raw: joy button=%d", e.jbutton.button);
         // Raw DualShock layout when no game controller mapping exists.
         switch (e.jbutton.button) {
           case 1: in.confirm = true; break;   // Cross
@@ -101,6 +105,7 @@ InputState poll_input() {
         }
         break;
       case SDL_JOYHATMOTION:
+        app_log("raw: hat=%d", e.jhat.value);
         if (e.jhat.value & SDL_HAT_UP) in.up = true;
         if (e.jhat.value & SDL_HAT_DOWN) in.down = true;
         if (e.jhat.value & SDL_HAT_LEFT) in.left = true;

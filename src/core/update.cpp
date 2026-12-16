@@ -47,9 +47,19 @@ UpdateCheck check_for_update(const std::string& repo, const Version& current, co
     }
   }
 
+  if (release.manifestUrl.empty()) {
+    return error("no update manifest (update.json) in the latest release");
+  }
+
   HttpResult manifestResponse = http(release.manifestUrl);
+  if (!manifestResponse.ok()) {
+    return error("update manifest download failed: " +
+                 (manifestResponse.error.empty() ? "HTTP " + std::to_string(manifestResponse.status)
+                                                 : manifestResponse.error));
+  }
+
   UpdateManifest manifest;
-  if (!manifestResponse.ok() || !parse_update_manifest(manifestResponse.body, manifest)) {
+  if (!parse_update_manifest(manifestResponse.body, manifest)) {
     return error("invalid update manifest");
   }
 

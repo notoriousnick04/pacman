@@ -6,8 +6,35 @@
 
 #include <imgui_impl_sdl2.h>
 
+namespace {
+
+SDL_GameController* g_controller = nullptr;
+SDL_Joystick* g_joystick = nullptr;
+bool g_scanned = false;
+bool g_stick_up = false;
+bool g_stick_down = false;
+
+constexpr int kAxisThreshold = 16384;  // ~half of SDL's 32768
+
+void open_devices() {
+  if (g_scanned) return;
+  g_scanned = true;
+  const int count = SDL_NumJoysticks();
+  for (int i = 0; i < count; ++i) {
+    if (!g_controller && SDL_IsGameController(i)) {
+      g_controller = SDL_GameControllerOpen(i);
+    } else if (!g_joystick) {
+      g_joystick = SDL_JoystickOpen(i);
+    }
+  }
+}
+
+}  // namespace
+
 InputState poll_input() {
   InputState in;
+  open_devices();
+
   SDL_Event e;
   while (SDL_PollEvent(&e)) {
     ImGui_ImplSDL2_ProcessEvent(&e);
@@ -27,6 +54,19 @@ InputState poll_input() {
           default: break;
         }
         break;
+      case SDL_CONTROLLERDEVICEADDED:
+        if (!g_controller) g_controller = SDL_GameControllerOpen(e.cdevice.which);
+        break;
+      case SDL_CONTROLLERDEVICEREMOVED:
+        if (g_controller &&
+            e.cdevice.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(g_controller))) {
+          SDL_GameControllerClose(g_controller);
+          g_controller = nullptr;
+        }
+        break;
+      case SDL_JOYDEVICEADDED:
+        if (!g_joystick) g_joystick = SDL_JoystickOpen(e.jdevice.which);
+        break;
       case SDL_CONTROLLERBUTTONDOWN:
         switch (e.cbutton.button) {
           case SDL_CONTROLLER_BUTTON_DPAD_UP: in.up = true; break;
@@ -38,6 +78,16 @@ InputState poll_input() {
           case SDL_CONTROLLER_BUTTON_Y:
           case SDL_CONTROLLER_BUTTON_START: in.menu = true; break;
           default: break;
+        }
+        break;
+      case SDL_CONTROLLERAXISMOTION:
+        if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY) {
+          const bool up = e.caxis.value < -kAxisThreshold;
+          const bool down = e.caxis.value > kAxisThreshold;
+          if (up && !g_stick_up) in.up = true;
+          if (down && !g_stick_down) in.down = true;
+          g_stick_up = up;
+          g_stick_down = down;
         }
         break;
       case SDL_JOYBUTTONDOWN:

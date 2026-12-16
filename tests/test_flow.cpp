@@ -54,3 +54,10 @@ TEST(failed_install_shows_error) {
   CHECK(!s.installStarted);
   CHECK(s.toast.find("storage") != std::string::npos);
 }
+
+TEST(startup_error_shows_toast) {
+  AppState s; UpdateCheck u; u.status = UpdateCheck::Status::Error; u.error = "connection refused";
+  apply_startup_check(s, u);
+  CHECK(s.toast.find("connection refused") != std::string::npos);
+  CHECK(s.screen == Screen::Downloads);
+}

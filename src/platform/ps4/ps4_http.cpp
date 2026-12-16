@@ -3,6 +3,8 @@
 #include <orbis/Http.h>
 #include <orbis/Ssl.h>
 
+#include <dlfcn.h>
+
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
@@ -35,6 +37,18 @@ int g_sslCtx = -1;
 int g_httpCtx = -1;
 std::vector<std::vector<char>> g_caData;  // owns the PEM blocks
 std::vector<CaCertEntry> g_caList;
+
+using SetRecvTimeoutFn = int (*)(int32_t, uint32_t);
+
+// The SDK header declares this without its real parameters; resolve the export.
+SetRecvTimeoutFn recv_timeout_fn() {
+  static SetRecvTimeoutFn fn = []() -> SetRecvTimeoutFn {
+    void* lib = dlopen("/system/common/lib/libSceHttp.sprx", RTLD_LAZY);
+    if (!lib) return nullptr;
+    return reinterpret_cast<SetRecvTimeoutFn>(dlsym(lib, "sceHttpSetRecvTimeOut"));
+  }();
+  return fn;
+}
 
 std::string hex(int code) {
   char buf[16];
@@ -111,6 +125,9 @@ HttpGetFn make_platform_http(const std::string& caBundlePath, bool insecure) {
     sceHttpSetConnectTimeOut(tmpl, kTimeoutUsec);
     sceHttpSetSendTimeOut(tmpl, kTimeoutUsec);
     sceHttpSetResolveTimeOut(tmpl, kTimeoutUsec);
+    if (SetRecvTimeoutFn set_recv_timeout = recv_timeout_fn()) {
+      set_recv_timeout(tmpl, kTimeoutUsec);
+    }
     if (insecure) {
       sceHttpsDisableOption(tmpl, kHttpsFlagCnCheck | kHttpsFlagVerifyError);
     }

@@ -5,7 +5,9 @@
 #include <imgui.h>
 #include <imgui_impl_sdl2.h>
 
+#include <atomic>
 #include <cstdio>
+#include <thread>
 
 #include "app_info.h"
 #include "core/bgft.hpp"
@@ -51,6 +53,28 @@ Version current_version() {
   return v;
 }
 
+// Update check runs on a worker thread so the UI never blocks on the network.
+std::thread g_check_thread;
+std::atomic<bool> g_check_done{false};
+UpdateCheck g_check_result;
+
+void start_check(const HttpGetFn& http, const std::string& repo) {
+  if (g_check_thread.joinable()) return;
+  g_check_done = false;
+  g_check_thread = std::thread([http, repo]() {
+    g_check_result = check_for_update(repo, current_version(), http);
+    g_check_done = true;
+  });
+}
+
+// Returns true (with the result) once a running check finished.
+bool poll_check(UpdateCheck& out) {
+  if (!g_check_thread.joinable() || !g_check_done) return false;
+  g_check_thread.join();
+  out = g_check_result;
+  return true;
+}
+
 ImFont* load_font(ImGuiIO& io) {
   std::string path = find_asset("assets/fonts/ui.ttf");
   if (ImFont* font = io.Fonts->AddFontFromFileTTF(path.c_str(), 30.0f)) return font;
@@ -87,7 +111,7 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http) {
         FlowAction action = options_activate(s);
         if (index == 1) config_save(s.config, config_path());
         if (action == FlowAction::CheckUpdates) {
-          apply_update_check(s, check_for_update(s.config.updateRepo, current_version(), http));
+          start_check(http, s.config.updateRepo);
         }
       }
       break;
@@ -203,7 +227,8 @@ void draw(AppState& s) {
   ImGui::Begin("##root", nullptr,
                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
                    ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
-                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBringToFrontOnFocus);
+                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBringToFrontOnFocus |
+                       ImGuiWindowFlags_NoBackground);
 
   draw_header();
   ImGui::Dummy(ImVec2(0, 40));
@@ -276,7 +301,18 @@ int run_app() {
 
     if (startupCheckPending) {
       startupCheckPending = false;
-      apply_startup_check(state, check_for_update(state.config.updateRepo, current_version(), http));
+      state.toast = "Checking for updates...";
+      start_check(http, state.config.updateRepo);
+    }
+
+    UpdateCheck async_result;
+    if (poll_check(async_result)) {
+      if (state.userInitiatedCheck) {
+        state.userInitiatedCheck = false;
+        apply_update_check(state, async_result);
+      } else {
+        apply_startup_check(state, async_result);
+      }
     }
 
     if (state.quitRequested) running = false;
@@ -285,6 +321,8 @@ int run_app() {
       running = false;
     }
   }
+
+  if (g_check_thread.joinable()) g_check_thread.join();
 
   soft_renderer_shutdown();
   ImGui_ImplSDL2_Shutdown();

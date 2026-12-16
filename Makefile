@@ -7,7 +7,8 @@ export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT := 1
 BUILD := build
 
 TITLE      := Pacman
-VERSION    := 01.00
+APP_VERSION := $(shell sed -n 's/.*kVersion = "\([0-9.]*\)".*/\1/p' src/app_info.h)
+VERSION    := $(shell echo $(APP_VERSION) | awk -F. '{printf "%02d.%02d%02d", $$1, $$2, $$3}')
 TITLE_ID   := PKGM00001
 CONTENT_ID := IV0000-PKGM00001_00-PACMAN0000000001
 
@@ -73,7 +74,7 @@ $(PKGDIR)/eboot.bin: $(BUILD)/pacman.elf
 	@mkdir -p $(dir $@)
 	$(TOOL)/create-fself -in=$< -out=$(BUILD)/pacman.oelf --eboot $@ --paid 0x3800000000000011
 
-$(PKGDIR)/sce_sys/param.sfo: Makefile
+$(PKGDIR)/sce_sys/param.sfo: Makefile src/app_info.h
 	@mkdir -p $(dir $@)
 	$(TOOL)/PkgTool.Core sfo_new $@
 	$(TOOL)/PkgTool.Core sfo_setentry $@ APP_TYPE --type Integer --maxsize 4 --value 1

@@ -28,6 +28,9 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Entry point sanity
+        run: grep -q 'return run_app();' src/main.cpp
+
       - name: Host tests
         run: make test
 

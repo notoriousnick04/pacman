@@ -45,8 +45,15 @@ void apply_update_check(AppState& s, const UpdateCheck& result) {
 
 void apply_startup_check(AppState& s, const UpdateCheck& result) {
   s.update = result;
-  if (result.status == UpdateCheck::Status::Available) {
-    s.toast = "Update v" + version_to_string(result.latest) + " available";
+  switch (result.status) {
+    case UpdateCheck::Status::Available:
+      s.toast = "Update v" + version_to_string(result.latest) + " available";
+      break;
+    case UpdateCheck::Status::Error:
+      s.toast = "Update check failed: " + result.error;
+      break;
+    default:
+      break;
   }
 }
 

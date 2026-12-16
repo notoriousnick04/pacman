@@ -1,1 +1,3 @@
-int main() { return 0; }
+#include "ui/app.hpp"
+
+int main() { return run_app(); }

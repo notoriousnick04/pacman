@@ -49,3 +49,11 @@ TEST(missing_pkg_asset_is_an_error) {
   CHECK(r.status == UpdateCheck::Status::Error);
   CHECK(r.error.find("package") != std::string::npos);
 }
+
+TEST(missing_manifest_is_a_clear_error) {
+  std::string rel = R"({"tag_name":"v0.2.0","assets":[
+    {"name":"pacman-v0.2.0.pkg","browser_download_url":"https://x/p.pkg"}]})";
+  auto r = check_for_update("o/r", {0,1,0}, fake_http(rel, kMan));
+  CHECK(r.status == UpdateCheck::Status::Error);
+  CHECK(r.error.find("update.json") != std::string::npos);
+}

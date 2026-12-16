@@ -264,11 +264,12 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
       return res;
     }
 
-    char buf[64 * 1024];
+    // Heap buffer: this runs on a worker thread with a small stack.
+    std::vector<char> buf(64 * 1024);
     int n = 0;
     unsigned long done = 0;
-    while ((n = sceHttpReadData(r.req, buf, sizeof(buf))) > 0) {
-      if (std::fwrite(buf, 1, static_cast<size_t>(n), f) != static_cast<size_t>(n)) {
+    while ((n = sceHttpReadData(r.req, buf.data(), static_cast<uint32_t>(buf.size()))) > 0) {
+      if (std::fwrite(buf.data(), 1, static_cast<size_t>(n), f) != static_cast<size_t>(n)) {
         res.error = "write failed";
         break;
       }

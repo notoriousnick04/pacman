@@ -126,10 +126,13 @@ void start_update_op(const HttpDownloadFn& download, const InstallPkgFn& install
   g_op_phase = 0;
   g_op_bytes = 0;
   g_op_path = dest_path;
+  app_log("update op: starting download of %s", url.c_str());
   g_op_thread = std::thread([download, install, url, dest_path]() {
+    app_log("update op: thread running");
     HttpDownloadResult dl = download(url, dest_path, [](unsigned long done, unsigned long) {
       g_op_bytes = done;
     });
+    app_log("update op: download ok=%d err=%s", dl.ok ? 1 : 0, dl.error.c_str());
     if (!dl.ok) {
       g_op_message = "Download failed: " + dl.error;
       g_op_state = static_cast<int>(OpState::Failed);
@@ -137,6 +140,8 @@ void start_update_op(const HttpDownloadFn& download, const InstallPkgFn& install
     }
     g_op_phase = 1;
     BgftResult inst = install(dest_path);
+    app_log("update op: install ok=%d code=0x%08X msg=%s", inst.ok ? 1 : 0,
+            static_cast<unsigned>(inst.code), inst.message.c_str());
     g_op_message = inst.ok ? "Install started - closing" : "Install failed: " + inst.message;
     g_op_state = static_cast<int>(inst.ok ? OpState::Succeeded : OpState::Failed);
   });

@@ -2,7 +2,7 @@
 #include "core/bgft.hpp"
 #include "ui/app.hpp"
 
-enum class FlowAction { None, CheckUpdates, InstallUpdate, Quit };
+enum class FlowAction { None, CheckUpdates, InstallUpdate, OpenWebSetup, Quit };
 
 // Acts on s.optionsIndex and returns what the caller must do.
 FlowAction options_activate(AppState& s);

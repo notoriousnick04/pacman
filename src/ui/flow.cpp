@@ -8,9 +8,11 @@ FlowAction options_activate(AppState& s) {
       s.userInitiatedCheck = true;
       return FlowAction::CheckUpdates;
     case 1:
+      return FlowAction::OpenWebSetup;
+    case 2:
       s.config.skipUpdateCheck = !s.config.skipUpdateCheck;
       return FlowAction::None;
-    case 2:
+    case 3:
       s.toast = std::string(app::kName) + " v" + app::kVersion + " - updates from " +
                 app::kUpdateRepo;
       return FlowAction::None;

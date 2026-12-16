@@ -3,10 +3,11 @@
 #include <vector>
 
 #include "core/config.hpp"
+#include "core/download_queue.hpp"
 #include "core/update.hpp"
 #include "ui/input.hpp"
 
-enum class Screen { Downloads, Options, UpdateDialog };
+enum class Screen { Downloads, Options, UpdateDialog, WebSetup };
 
 struct AppState {
   Config config;
@@ -17,6 +18,9 @@ struct AppState {
   bool userInitiatedCheck = false;
   bool installStarted = false;
   bool quitRequested = false;
+  std::string web_token;
+  std::string web_url;
+  const DownloadQueue* queue = nullptr;
   std::string toast;
   std::string modal;  // non-empty: modal message box
   std::string busy;   // non-empty: blocking progress box

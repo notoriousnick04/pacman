@@ -23,6 +23,7 @@
 #include "core/update.hpp"
 #include "ui/flow.hpp"
 #include "ui/input.hpp"
+#include "ui/qr.hpp"
 #include "ui/soft_renderer.hpp"
 #include "ui/theme.hpp"
 
@@ -213,14 +214,19 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http,
       if (in.confirm) {
         const int index = s.optionsIndex;
         FlowAction action = options_activate(s);
-        if (index == 1) config_save(s.config, config_path());
+        if (index == 2) config_save(s.config, config_path());
         if (action == FlowAction::CheckUpdates) {
           s.toast = "Checking for updates...";
           start_check(http, s.config.updateRepo);
+        } else if (action == FlowAction::OpenWebSetup) {
+          s.screen = Screen::WebSetup;
         }
       }
       break;
     }
+    case Screen::WebSetup:
+      if (in.back || in.confirm) s.screen = Screen::Options;
+      break;
     case Screen::UpdateDialog:
       if (in.left || in.right) s.dialogIndex = 1 - s.dialogIndex;
       if (in.back) {
@@ -279,18 +285,85 @@ void draw_downloads(AppState& s) {
   const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + vp->Size.y - 230);
   theme::panel(dl, min, max);
 
+  const std::vector<DownloadJob> jobs = s.queue ? s.queue->snapshot() : std::vector<DownloadJob>{};
   const float cx = vp->Pos.x + vp->Size.x / 2.0f;
-  theme::ghost_sprite(dl, ImVec2(cx - 60, min.y + 100), 8.0f, theme::kGhostPink);
 
-  centered_text(min.y + 360, "NO DOWNLOADS YET", theme::kText, g_font_title);
-  centered_text(min.y + 430, "PASTING PKG LINKS ARRIVES IN v0.2", theme::kDim, g_font_body);
+  if (jobs.empty()) {
+    theme::ghost_sprite(dl, ImVec2(cx - 60, min.y + 100), 8.0f, theme::kGhostPink);
+    centered_text(min.y + 360, "NO DOWNLOADS YET", theme::kText, g_font_title);
+    centered_text(min.y + 430, "OPEN WEB SETUP TO PASTE LINKS", theme::kDim, g_font_body);
+  } else {
+    float y = min.y + 50;
+    int shown = 0;
+    for (const DownloadJob& job : jobs) {
+      if (shown++ >= 7) break;
+      text_at(ImVec2(min.x + 60, y), job.display_name.c_str(), theme::kText, g_font_body);
+      const char* state_name = job_state_name(job.state);
+      const ImU32 state_color = job.state == JobState::Failed  ? IM_COL32(255, 107, 107, 255)
+                                : job.state == JobState::Done  ? IM_COL32(125, 216, 125, 255)
+                                                               : theme::kDim;
+      text_at(ImVec2(min.x + 60, y + 34), state_name, state_color, g_font_small);
+
+      // progress bar
+      const ImVec2 bar_min(min.x + 420, y + 12);
+      const ImVec2 bar_max(max.x - 60, y + 34);
+      dl->AddRect(bar_min, bar_max, theme::kDim, 0.0f, 0, 2.0f);
+      if (job.total_bytes > 0 && job.done_bytes > 0) {
+        const float fraction =
+            std::min(1.0f, static_cast<float>(job.done_bytes) / static_cast<float>(job.total_bytes));
+        dl->AddRectFilled(bar_min, ImVec2(bar_min.x + (bar_max.x - bar_min.x) * fraction, bar_max.y),
+                          theme::kAccent);
+      }
+      char size_text[64];
+      if (job.total_bytes > 0) {
+        std::snprintf(size_text, sizeof(size_text), "%lu.%lu / %lu.%lu MB",
+                      job.done_bytes / (1024 * 1024), (job.done_bytes / (1024 * 100)) % 10,
+                      job.total_bytes / (1024 * 1024), (job.total_bytes / (1024 * 100)) % 10);
+      } else {
+        std::snprintf(size_text, sizeof(size_text), "%lu.%lu MB",
+                      job.done_bytes / (1024 * 1024), (job.done_bytes / (1024 * 100)) % 10);
+      }
+      text_at(ImVec2(bar_min.x, y + 34), size_text, theme::kDim, g_font_small);
+      if (job.state == JobState::Failed && !job.error.empty()) {
+        text_at(ImVec2(min.x + 60, y + 58), job.error.c_str(), IM_COL32(255, 107, 107, 255),
+                g_font_small);
+        y += 30;
+      }
+      y += 96;
+    }
+  }
 
   if (s.update.status == UpdateCheck::Status::Available) {
     char line[128];
     std::snprintf(line, sizeof(line), "UPDATE v%s AVAILABLE - OPTIONS > CHECK FOR UPDATES",
                   version_to_string(s.update.latest).c_str());
-    centered_text(min.y + 500, line, theme::kAccent, g_font_body);
+    centered_text(max.y - 70, line, theme::kAccent, g_font_body);
   }
+}
+
+void draw_web_setup(AppState& s) {
+  ImGuiViewport* vp = ImGui::GetMainViewport();
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const ImVec2 min(vp->Pos.x + kMargin, vp->Pos.y + 200);
+  const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + vp->Size.y - 230);
+  theme::panel(dl, min, max);
+
+  const float cx = vp->Pos.x + vp->Size.x / 2.0f;
+  centered_text(min.y + 40, "SCAN TO SETUP", theme::kAccent, g_font_title);
+
+  if (s.web_url.empty()) {
+    centered_text(min.y + 200, "CONNECT THE PS4 TO THE NETWORK FIRST", theme::kText, g_font_body);
+    return;
+  }
+
+  const float qr_size = 460.0f;
+  const ImVec2 qr_pos(cx - qr_size / 2, min.y + 130);
+  draw_qr(dl, s.web_url, qr_pos, qr_size, theme::kShadow, theme::kBorder);
+
+  const float url_w = text_width(g_font_small, s.web_url.c_str());
+  text_at(ImVec2(cx - url_w / 2, qr_pos.y + qr_size + 40), s.web_url.c_str(), theme::kAccent,
+          g_font_small);
+  centered_text(qr_pos.y + qr_size + 80, "O BACK", theme::kDim, g_font_small);
 }
 
 void draw_options(AppState& s) {
@@ -500,6 +573,7 @@ void draw(AppState& s) {
 
   draw_header();
   if (s.screen == Screen::Downloads) draw_downloads(s);
+  if (s.screen == Screen::WebSetup) draw_web_setup(s);
   draw_footer();
   ImGui::End();
 

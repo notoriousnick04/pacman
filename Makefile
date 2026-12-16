@@ -19,13 +19,13 @@ LD  := ld.lld
 CFLAGS   := --target=x86_64-pc-freebsd12-elf -O2 -fPIC -funwind-tables \
             -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -I src -I third_party/cjson
 CXXFLAGS := $(CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1 -include time.h \
-            -I third_party/imgui -I third_party/imgui/backends -I $(TOOLCHAIN)/include/SDL2
+            -I third_party/imgui -I third_party/imgui/backends -I third_party/qrcodegen -I $(TOOLCHAIN)/include/SDL2
 LDFLAGS  := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
             -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceHttp -lSceSsl -lSceBgft -lSceUserService -lSDL2 -lSceAudioOut -lScePad -lSceVideoOut -lSceSysmodule -lSceCommonDialog -lSceNet -lSceNetCtl $(TOOLCHAIN)/lib/crt1.o
 
 SRCS := $(shell find src -name '*.cpp' -not -path 'src/platform/host/*')
 OBJS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(SRCS))
-IMGUI_SRCS := $(wildcard third_party/imgui/*.cpp) $(filter-out third_party/imgui/backends/imgui_impl_sdlrenderer2.cpp,$(wildcard third_party/imgui/backends/*.cpp))
+IMGUI_SRCS := $(wildcard third_party/qrcodegen/*.cpp) $(wildcard third_party/imgui/*.cpp) $(filter-out third_party/imgui/backends/imgui_impl_sdlrenderer2.cpp,$(wildcard third_party/imgui/backends/*.cpp))
 IMGUI_OBJS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(IMGUI_SRCS))
 CSRCS := $(shell find src third_party -name '*.c')
 COBJS := $(patsubst %.c,$(BUILD)/obj/%.o,$(CSRCS))

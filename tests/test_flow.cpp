@@ -6,14 +6,19 @@ TEST(options_activate_check_updates) {
   CHECK(options_activate(s) == FlowAction::CheckUpdates);
 }
 
+TEST(options_activate_web_setup) {
+  AppState s; s.optionsIndex = 1;
+  CHECK(options_activate(s) == FlowAction::OpenWebSetup);
+}
+
 TEST(options_activate_toggles_skip) {
-  AppState s; s.optionsIndex = 1; bool before = s.config.skipUpdateCheck;
+  AppState s; s.optionsIndex = 2; bool before = s.config.skipUpdateCheck;
   CHECK(options_activate(s) == FlowAction::None);
   CHECK(s.config.skipUpdateCheck != before);
 }
 
 TEST(options_activate_about) {
-  AppState s; s.optionsIndex = 2;
+  AppState s; s.optionsIndex = 3;
   CHECK(options_activate(s) == FlowAction::None);
   CHECK(!s.toast.empty());
 }

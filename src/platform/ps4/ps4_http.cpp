@@ -5,8 +5,6 @@
 #include <orbis/NetCtl.h>
 #include <orbis/Ssl.h>
 
-#include <dlfcn.h>
-
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
@@ -15,6 +13,11 @@
 #include <vector>
 
 #include "core/log.hpp"
+
+// Declared properly in ps4_http_extra.cpp (the SDK header is incomplete).
+int32_t pacman_set_response_header_max_size(int32_t id, size_t size);
+int32_t pacman_set_recv_timeout(int32_t id, uint32_t usec);
+int32_t pacman_set_auto_redirect(int32_t id, int32_t enable);
 
 namespace {
 
@@ -49,30 +52,6 @@ int g_httpCtx = -1;
 std::vector<std::vector<char>> g_caData;    // owns the PEM text
 std::vector<SceHttpsData> g_caRecords;
 std::vector<const SceHttpsData*> g_caList;  // what sceHttpsLoadCert gets
-
-// These exports exist in libSceHttp but the SDK headers declare them
-// incompletely, so they are resolved by name through the linked stub
-// (RTLD_DEFAULT), which the loader binds to the real system functions.
-template <typename Fn>
-Fn resolve_http_fn(const char* name) {
-  static_assert(sizeof(Fn) > 0, "function pointer type required");
-  void* sym = dlsym(RTLD_DEFAULT, name);
-  return reinterpret_cast<Fn>(sym);
-}
-
-using SetRecvTimeoutFn = int (*)(int32_t, uint32_t);
-using SetHeaderMaxSizeFn = int (*)(int32_t, size_t);
-
-SetRecvTimeoutFn recv_timeout_fn() {
-  static SetRecvTimeoutFn fn = resolve_http_fn<SetRecvTimeoutFn>("sceHttpSetRecvTimeOut");
-  return fn;
-}
-
-SetHeaderMaxSizeFn header_max_size_fn() {
-  static SetHeaderMaxSizeFn fn =
-      resolve_http_fn<SetHeaderMaxSizeFn>("sceHttpSetResponseHeaderMaxSize");
-  return fn;
-}
 
 std::string hex(int code) {
   char buf[16];
@@ -193,16 +172,12 @@ bool open_request(const std::string& url, const std::string& caBundlePath, bool 
   sceHttpSetConnectTimeOut(r.tmpl, kTimeoutUsec);
   sceHttpSetSendTimeOut(r.tmpl, kTimeoutUsec);
   sceHttpSetResolveTimeOut(r.tmpl, kTimeoutUsec);
-  if (SetRecvTimeoutFn set_recv_timeout = recv_timeout_fn()) {
-    set_recv_timeout(r.tmpl, kTimeoutUsec);
-  }
-  if (SetHeaderMaxSizeFn set_header_max = header_max_size_fn()) {
-    // GitHub's release download redirect sends ~6.6 KB of headers.
-    const int32_t rv = set_header_max(r.tmpl, 32 * 1024);
-    app_log("http: response header max size set: %s", hex(rv).c_str());
-  } else {
-    app_log("http: sceHttpSetResponseHeaderMaxSize not resolved");
-  }
+  app_log("http: recv timeout %s", hex(pacman_set_recv_timeout(r.tmpl, kTimeoutUsec)).c_str());
+  // GitHub's release download redirect sends ~6.6 KB of headers.
+  app_log("http: header max size %s",
+          hex(pacman_set_response_header_max_size(r.tmpl, 32 * 1024)).c_str());
+  // Follow redirects (release downloads redirect to a CDN).
+  app_log("http: auto redirect %s", hex(pacman_set_auto_redirect(r.tmpl, 1)).c_str());
   if (insecure) {
     sceHttpsDisableOption(r.tmpl, kHttpsFlagCnCheck | kHttpsFlagVerifyError);
   }

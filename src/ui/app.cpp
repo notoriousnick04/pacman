@@ -16,6 +16,7 @@
 #include <signal.h>
 #include <sys/stat.h>
 #include <thread>
+#include <time.h>
 #include <unistd.h>
 #include <vector>
 
@@ -742,9 +743,16 @@ int run_app() {
   state.queue = &queue;
   g_key_set_snapshot = !state.config.torboxApiKey.empty();
 
+  // On the console SDL_GetTicks() and &state repeat across launches (no
+  // ASLR, similar boot timing), which made the token predictable.
+  timespec now_ts{};
+  clock_gettime(CLOCK_REALTIME, &now_ts);
+  uint32_t seed = static_cast<uint32_t>(now_ts.tv_sec) * 2654435761u ^
+                  static_cast<uint32_t>(now_ts.tv_nsec) ^
+                  (static_cast<uint32_t>(getpid()) << 16) ^
+                  static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&state)) ^ SDL_GetTicks();
   char token[16];
-  std::snprintf(token, sizeof(token), "%08x",
-                static_cast<unsigned>(SDL_GetTicks() ^ reinterpret_cast<uintptr_t>(&state)));
+  std::snprintf(token, sizeof(token), "%08x", static_cast<unsigned>(seed));
   state.web_token = token;
   WebSetupHandlers handlers;
   handlers.set_key = [](const std::string& key) {
@@ -909,6 +917,7 @@ int run_app() {
 
     if (dirty) {
       const Uint32 ui_start = SDL_GetTicks();
+      g_alloc_phase = "imgui-newframe";
       ImGui_ImplSDL2_NewFrame();
       soft_renderer_new_frame();
       ImGui::NewFrame();
@@ -918,8 +927,10 @@ int run_app() {
       if (screen_before != state.screen) {
         app_log("screen: %d", static_cast<int>(state.screen));
       }
+      g_alloc_phase = "draw";
       draw(state);
 
+      g_alloc_phase = "imgui-render";
       ImGui::Render();
       perf_ui += SDL_GetTicks() - ui_start;
       static bool logged_first_frame = false;
@@ -927,7 +938,9 @@ int run_app() {
         app_log("first frame rendered");
         logged_first_frame = true;
       }
+      g_alloc_phase = "soft-render";
       soft_renderer_render_draw_data(ImGui::GetDrawData());
+      g_alloc_phase = "present";
       const Uint32 present_start = SDL_GetTicks();
       SDL_RenderPresent(renderer);
       perf_present += SDL_GetTicks() - present_start;
@@ -947,6 +960,7 @@ int run_app() {
         perf_frames = 0;
       }
       dirty = false;
+      g_alloc_phase = "idle";
     } else {
       SDL_Delay(10);
     }

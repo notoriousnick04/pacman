@@ -7,10 +7,12 @@
 
 #include "core/log.hpp"
 
+extern const char* g_alloc_phase;  // set by the UI loop
+
 void* operator new(std::size_t size) {
   void* p = std::malloc(size ? size : 1);
   if (!p) {
-    app_log("OPERATOR NEW FAILED size=%zu", size);
+    app_log("OPERATOR NEW FAILED size=%zu phase=%s", size, g_alloc_phase);
     throw std::bad_alloc();
   }
   return p;

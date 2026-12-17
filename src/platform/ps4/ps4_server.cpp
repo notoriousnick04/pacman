@@ -74,6 +74,13 @@ void sock_set_timeouts(SocketId fd, int seconds) {
   setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 }
 
+uint16_t sock_bound_port(SocketId fd) {
+  sockaddr_in addr{};
+  socklen_t len = sizeof(addr);
+  if (getsockname(fd, reinterpret_cast<sockaddr*>(&addr), &len) != 0) return 0;
+  return ntohs(addr.sin_port);
+}
+
 #else
 
 using SocketId = OrbisNetId;
@@ -131,6 +138,14 @@ void sock_set_timeouts(SocketId fd, int seconds) {
   timeval tv{seconds, 0};
   sceNetSetsockopt(fd, kSolSocket, kSoRecvTimeo, &tv, sizeof(tv));
   sceNetSetsockopt(fd, kSolSocket, kSoSendTimeo, &tv, sizeof(tv));
+}
+
+uint16_t sock_bound_port(SocketId fd) {
+  Ps4SockaddrIn addr{};
+  OrbisNetSocklen_t len = sizeof(addr);
+  if (sceNetGetsockname(fd, reinterpret_cast<OrbisNetSockaddr*>(&addr), &len) != 0) return 0;
+  const uint16_t p = addr.sin_port;  // network byte order
+  return static_cast<uint16_t>((p >> 8) | (p << 8));
 }
 
 #endif
@@ -348,8 +363,9 @@ bool start_web_server(uint16_t preferred_port, const std::string& token,
   app_log("web: sceNetInit = 0x%08X", static_cast<unsigned>(sceNetInit()));
 #endif
 
+  // Final candidate 0: let the kernel pick a port from its allowed range.
   const uint16_t candidates[] = {preferred_port, static_cast<uint16_t>(preferred_port + 1),
-                                 static_cast<uint16_t>(preferred_port + 2), 9080, 12800};
+                                 static_cast<uint16_t>(preferred_port + 2), 9080, 12800, 50000, 0};
   for (const uint16_t port : candidates) {
     g_listen_fd = sock_open();
     if (g_listen_fd < 0) {
@@ -377,6 +393,11 @@ bool start_web_server(uint16_t preferred_port, const std::string& token,
       return false;
     }
     g_port = port;
+    if (port == 0) {
+      // The kernel picked the port; read it back.
+      g_port = sock_bound_port(g_listen_fd);
+      app_log("web: kernel-assigned port %u", static_cast<unsigned>(g_port));
+    }
     break;
   }
   if (g_listen_fd < 0) {

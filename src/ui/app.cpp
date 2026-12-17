@@ -35,6 +35,10 @@
 #include "ui/soft_renderer.hpp"
 #include "ui/theme.hpp"
 
+#ifndef PACMAN_BUILD_ID
+#define PACMAN_BUILD_ID "dev"
+#endif
+
 // Read by the operator new override in ps4_new.cpp when an allocation fails.
 extern const char* g_alloc_phase;
 void heap_check_all();
@@ -409,7 +413,7 @@ void draw(AppState& s) {
 int run_app() {
   install_crash_handlers();
   std::set_terminate(terminate_handler);
-  app_log("run_app: enter v%s", app::kVersion);
+  app_log("run_app: enter v%s build=%s", app::kVersion, PACMAN_BUILD_ID);
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK) != 0) {
     app_log("SDL_Init failed: %s", SDL_GetError());
     return 1;

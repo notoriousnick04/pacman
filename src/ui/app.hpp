@@ -19,6 +19,7 @@ struct AppState {
   bool quitRequested = false;
   std::string web_token;
   std::string web_url;
+  unsigned short web_port = 8080;
   DownloadQueue* queue = nullptr;
   int download_index = 0;
   std::string toast;

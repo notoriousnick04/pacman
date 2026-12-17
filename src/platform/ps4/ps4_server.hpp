@@ -10,9 +10,13 @@ struct WebSetupHandlers {
   std::function<std::string()> queue_rows_html;
 };
 
-bool start_web_server(uint16_t port, const std::string& token, WebSetupHandlers handlers,
-                      std::string& error);
+// Tries preferred_port, then a few nearby ports if it is taken.
+bool start_web_server(uint16_t preferred_port, const std::string& token,
+                      WebSetupHandlers handlers, std::string& error);
 void stop_web_server();
+
+// The port actually bound (valid after a successful start).
+uint16_t web_server_port();
 
 // The console's LAN address, "" when unavailable.
 std::string local_ip_address();

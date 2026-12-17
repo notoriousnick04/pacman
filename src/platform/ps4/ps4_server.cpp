@@ -1,22 +1,23 @@
 #include "platform/ps4/ps4_server.hpp"
 
-#include <arpa/inet.h>
-#include <fcntl.h>
-#include <netinet/in.h>
-#include <poll.h>
-#include <sys/socket.h>
 #include <sys/time.h>
-#include <unistd.h>
-
-#include <cerrno>
-
-#ifndef PACMAN_HOST
-#include <orbis/NetCtl.h>
-#endif
 
 #include <atomic>
+#include <cerrno>
+#include <cstdio>
 #include <cstring>
 #include <thread>
+#include <vector>
+
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#ifndef PACMAN_HOST
+#include <orbis/Net.h>
+#include <orbis/NetCtl.h>
+#endif
 
 #include "core/log.hpp"
 #include "core/web_form.hpp"
@@ -27,22 +28,130 @@ namespace {
 constexpr size_t kMaxHead = 16 * 1024;
 constexpr size_t kMaxBody = 64 * 1024;
 
+// ---- tiny socket layer: SCE network API on the console, libc on the host ----
+
+#ifdef PACMAN_HOST
+
+using SocketId = int;
+
+SocketId sock_open() { return socket(AF_INET, SOCK_STREAM, 0); }
+void sock_close(SocketId fd) { close(fd); }
+void sock_abort(SocketId fd) { shutdown(fd, SHUT_RDWR); }
+
+int sock_bind_any(SocketId fd, uint16_t port) {
+  sockaddr_in addr{};
+  addr.sin_family = AF_INET;
+  addr.sin_addr.s_addr = htonl(INADDR_ANY);
+  addr.sin_port = htons(port);
+  return bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr));
+}
+
+int sock_listen(SocketId fd) { return listen(fd, 4); }
+
+SocketId sock_accept(SocketId fd) {
+  sockaddr_in addr{};
+  socklen_t len = sizeof(addr);
+  return accept(fd, reinterpret_cast<sockaddr*>(&addr), &len);
+}
+
+int sock_recv(SocketId fd, void* buf, size_t n) {
+  return static_cast<int>(recv(fd, buf, n, 0));
+}
+int sock_send(SocketId fd, const void* buf, size_t n) {
+  return static_cast<int>(send(fd, buf, n, 0));
+}
+
+void sock_set_reuseaddr(SocketId fd) {
+  int yes = 1;
+  setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+}
+
+void sock_set_timeouts(SocketId fd, int seconds) {
+  timeval tv{seconds, 0};
+  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+}
+
+#else
+
+using SocketId = OrbisNetId;
+
+// FreeBSD socket constants the toolchain headers do not expose.
+constexpr int32_t kSolSocket = 0xffff;
+constexpr int32_t kSoReuseAddr = 0x0004;
+constexpr int32_t kSoSendTimeo = 0x1005;
+constexpr int32_t kSoRecvTimeo = 0x1006;
+
+struct Ps4SockaddrIn {
+  uint8_t sin_len;
+  uint8_t sin_family;
+  uint16_t sin_port;
+  uint32_t sin_addr;
+  uint8_t sin_zero[8];
+};
+
+SocketId sock_open() {
+  return sceNetSocket("PacmanHttp", ORBIS_NET_AF_INET, ORBIS_NET_SOCK_STREAM, 0);
+}
+void sock_close(SocketId fd) { sceNetSocketClose(fd); }
+void sock_abort(SocketId fd) { sceNetSocketAbort(fd, 0); }
+
+int sock_bind_any(SocketId fd, uint16_t port) {
+  Ps4SockaddrIn addr{};
+  addr.sin_len = sizeof(addr);
+  addr.sin_family = ORBIS_NET_AF_INET;
+  addr.sin_port = sceNetHtons(port);
+  addr.sin_addr = 0;  // INADDR_ANY
+  return sceNetBind(fd, reinterpret_cast<OrbisNetSockaddr*>(&addr), sizeof(addr));
+}
+
+int sock_listen(SocketId fd) { return sceNetListen(fd, 4); }
+
+SocketId sock_accept(SocketId fd) {
+  Ps4SockaddrIn addr{};
+  OrbisNetSocklen_t len = sizeof(addr);
+  return sceNetAccept(fd, reinterpret_cast<OrbisNetSockaddr*>(&addr), &len);
+}
+
+int sock_recv(SocketId fd, void* buf, size_t n) {
+  return static_cast<int>(sceNetRecv(fd, buf, n, 0));
+}
+int sock_send(SocketId fd, const void* buf, size_t n) {
+  return static_cast<int>(sceNetSend(fd, buf, n, 0));
+}
+
+void sock_set_reuseaddr(SocketId fd) {
+  int yes = 1;
+  sceNetSetsockopt(fd, kSolSocket, kSoReuseAddr, &yes, sizeof(yes));
+}
+
+void sock_set_timeouts(SocketId fd, int seconds) {
+  timeval tv{seconds, 0};
+  sceNetSetsockopt(fd, kSolSocket, kSoRecvTimeo, &tv, sizeof(tv));
+  sceNetSetsockopt(fd, kSolSocket, kSoSendTimeo, &tv, sizeof(tv));
+}
+
+#endif
+
+// ---- server state ----
+
 std::thread g_server_thread;
 std::atomic<bool> g_stop{false};
-int g_listen_fd = -1;
+SocketId g_listen_fd = -1;
+uint16_t g_port = 0;
 std::string g_token;
 WebSetupHandlers g_handlers;
 
-void send_all(int fd, const std::string& data) {
+void send_all(SocketId fd, const std::string& data) {
   size_t sent = 0;
   while (sent < data.size()) {
-    const ssize_t n = send(fd, data.data() + sent, data.size() - sent, 0);
+    const int n = sock_send(fd, data.data() + sent, data.size() - sent);
     if (n <= 0) return;
     sent += static_cast<size_t>(n);
   }
 }
 
-void respond(int fd, int status, const char* reason, const std::string& body,
+void respond(SocketId fd, int status, const char* reason, const std::string& body,
              const std::string& extra_headers = "") {
   std::string head = "HTTP/1.1 " + std::to_string(status) + " " + reason + "\r\n";
   head += "Content-Type: text/html; charset=utf-8\r\n";
@@ -67,7 +176,7 @@ bool read_asset(const char* rel, std::string& out) {
   return false;
 }
 
-void respond_font(int fd) {
+void respond_font(SocketId fd) {
   std::string font;
   if (!read_asset("assets/fonts/pixel.ttf", font)) {
     respond(fd, 404, "Not Found", "no font");
@@ -80,24 +189,18 @@ void respond_font(int fd) {
   send_all(fd, head + font);
 }
 
-void redirect(int fd, const std::string& location) {
+void redirect(SocketId fd, const std::string& location) {
   respond(fd, 303, "See Other", "", "Location: " + location + "\r\n");
 }
 
-void handle_client(int fd) {
-  // Explicitly blocking with a receive timeout: a silent client (browser
-  // preconnect, port scanner) must not wedge the server thread.
-  const int flags = fcntl(fd, F_GETFL, 0);
-  fcntl(fd, F_SETFL, flags & ~O_NONBLOCK);
-  timeval tv{5, 0};
-  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+void handle_client(SocketId fd) {
+  sock_set_timeouts(fd, 5);
 
   std::string data;
   char buf[4096];
   size_t head_end = std::string::npos;
   while (head_end == std::string::npos && data.size() < kMaxHead) {
-    const ssize_t n = recv(fd, buf, sizeof(buf), 0);
+    const int n = sock_recv(fd, buf, sizeof(buf));
     if (n <= 0) {
       if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) continue;
       return;
@@ -118,7 +221,8 @@ void handle_client(int fd) {
 
   size_t content_length = 0;
   if (head.headers.count("content-length")) {
-    content_length = static_cast<size_t>(std::strtoul(head.headers["content-length"].c_str(), nullptr, 10));
+    content_length = static_cast<size_t>(
+        std::strtoul(head.headers["content-length"].c_str(), nullptr, 10));
     if (content_length > kMaxBody) {
       respond(fd, 413, "Payload Too Large", "too large");
       return;
@@ -126,7 +230,7 @@ void handle_client(int fd) {
   }
   std::string body = data.substr(head_end + 4);
   while (body.size() < content_length) {
-    const ssize_t n = recv(fd, buf, sizeof(buf), 0);
+    const int n = sock_recv(fd, buf, sizeof(buf));
     if (n <= 0) {
       if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) continue;
       break;
@@ -181,15 +285,14 @@ void handle_client(int fd) {
 
 void serve_loop() {
   while (!g_stop.load()) {
-    pollfd pfd{g_listen_fd, POLLIN, 0};
-    if (poll(&pfd, 1, 250) <= 0) continue;
-    const int client = accept(g_listen_fd, nullptr, nullptr);
-    if (client < 0) continue;
+    const SocketId client = sock_accept(g_listen_fd);
+    if (client < 0) {
+      usleep(50 * 1000);
+      continue;
+    }
     handle_client(client);
-    close(client);
+    sock_close(client);
   }
-  if (g_listen_fd >= 0) close(g_listen_fd);
-  g_listen_fd = -1;
 }
 
 }  // namespace
@@ -199,54 +302,84 @@ std::string local_ip_address() {
   return "127.0.0.1";
 #else
   OrbisNetCtlInfo info{};
-  if (sceNetCtlInit() != 0) return "";
-  const int32_t rv = sceNetCtlGetInfo(ORBIS_NET_CTL_INFO_IP_ADDRESS, &info);
-  if (rv != 0) return "";
-  return info.ip_address;
+  const int32_t init_rv = sceNetCtlInit();
+  const int32_t info_rv =
+      init_rv == 0 ? sceNetCtlGetInfo(ORBIS_NET_CTL_INFO_IP_ADDRESS, &info) : -1;
+  if (init_rv == 0 && info_rv == 0 && info.ip_address[0]) return info.ip_address;
+
+  // Fallback: let the routing table name our interface (no NetCtl needed).
+  std::string result;
+  const int fd = socket(AF_INET, SOCK_DGRAM, 0);
+  if (fd >= 0) {
+    sockaddr_in remote{};
+    remote.sin_family = AF_INET;
+    remote.sin_port = htons(53);
+    remote.sin_addr.s_addr = htonl(0x08080808);  // 8.8.8.8: no packets sent
+    sockaddr_in local{};
+    socklen_t len = sizeof(local);
+    if (connect(fd, reinterpret_cast<sockaddr*>(&remote), sizeof(remote)) == 0 &&
+        getsockname(fd, reinterpret_cast<sockaddr*>(&local), &len) == 0) {
+      char buf[16] = {};
+      if (inet_ntop(AF_INET, &local.sin_addr, buf, sizeof(buf))) result = buf;
+    }
+    close(fd);
+  }
+  return result;
 #endif
 }
 
-bool start_web_server(uint16_t port, const std::string& token, WebSetupHandlers handlers,
-                      std::string& error) {
+uint16_t web_server_port() { return g_port; }
+
+bool start_web_server(uint16_t preferred_port, const std::string& token,
+                      WebSetupHandlers handlers, std::string& error) {
   if (g_server_thread.joinable()) return true;
 
   g_token = token;
   g_handlers = std::move(handlers);
   g_stop = false;
 
-  g_listen_fd = socket(AF_INET, SOCK_STREAM, 0);
-  if (g_listen_fd < 0) {
-    error = "socket failed";
-    return false;
-  }
-  int yes = 1;
-  setsockopt(g_listen_fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+  const uint16_t candidates[] = {preferred_port, static_cast<uint16_t>(preferred_port + 1),
+                                 static_cast<uint16_t>(preferred_port + 2), 9080, 12800};
+  for (const uint16_t port : candidates) {
+    g_listen_fd = sock_open();
+    if (g_listen_fd < 0) {
+      error = "socket failed";
+      return false;
+    }
+    sock_set_reuseaddr(g_listen_fd);
 
-  sockaddr_in addr{};
-  addr.sin_family = AF_INET;
-  addr.sin_addr.s_addr = htonl(INADDR_ANY);
-  addr.sin_port = htons(port);
-  if (bind(g_listen_fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0) {
-    error = "bind failed on port " + std::to_string(port);
-    close(g_listen_fd);
-    g_listen_fd = -1;
+    if (sock_bind_any(g_listen_fd, port) != 0) {
+      app_log("web: bind failed on port %u: errno %d", static_cast<unsigned>(port), errno);
+      sock_close(g_listen_fd);
+      g_listen_fd = -1;
+      continue;
+    }
+    if (sock_listen(g_listen_fd) != 0) {
+      error = "listen failed";
+      sock_close(g_listen_fd);
+      g_listen_fd = -1;
+      return false;
+    }
+    g_port = port;
+    break;
+  }
+  if (g_listen_fd < 0) {
+    error = "no free port for the web server";
     return false;
   }
-  if (listen(g_listen_fd, 4) != 0) {
-    error = "listen failed";
-    close(g_listen_fd);
-    g_listen_fd = -1;
-    return false;
-  }
-  fcntl(g_listen_fd, F_SETFL, fcntl(g_listen_fd, F_GETFL, 0) | O_NONBLOCK);
 
   g_server_thread = std::thread(serve_loop);
-  app_log("web: serving on port %u", static_cast<unsigned>(port));
+  app_log("web: serving on port %u", static_cast<unsigned>(g_port));
   return true;
 }
 
 void stop_web_server() {
   g_stop = true;
+  if (g_listen_fd >= 0) sock_abort(g_listen_fd);  // unblocks accept
   if (g_server_thread.joinable()) g_server_thread.join();
+  if (g_listen_fd >= 0) {
+    sock_close(g_listen_fd);
+    g_listen_fd = -1;
+  }
   app_log("web: stopped");
 }

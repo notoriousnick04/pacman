@@ -33,8 +33,34 @@
 
 namespace {
 
+// Minimal unwind declarations: the SDK has no unwind.h but libc exports these.
+struct _Unwind_Context;
+using UnwindReasonCode = int;
+using UnwindTraceFn = UnwindReasonCode (*)(_Unwind_Context*, void*);
+extern "C" UnwindReasonCode _Unwind_Backtrace(UnwindTraceFn, void*);
+extern "C" uintptr_t _Unwind_GetIP(_Unwind_Context*);
+
+struct BacktraceState {
+  uintptr_t addresses[16];
+  int count;
+};
+
+UnwindReasonCode unwind_callback(_Unwind_Context* context, void* arg) {
+  BacktraceState* state = static_cast<BacktraceState*>(arg);
+  const uintptr_t ip = _Unwind_GetIP(context);
+  if (ip && state->count < 16) state->addresses[state->count++] = ip;
+  return 0;  // _URC_NO_REASON
+}
+
 void crash_handler(int sig) {
-  app_log("CRASH signal=%d", sig);
+  // Best effort in a signal handler; addresses are resolved offline against
+  // the ELF (base is the address of crash_handler itself).
+  BacktraceState state{};
+  _Unwind_Backtrace(unwind_callback, &state);
+  app_log("CRASH signal=%d base=%p", sig, reinterpret_cast<void*>(&crash_handler));
+  for (int i = 0; i < state.count; ++i) {
+    app_log("  bt[%d]=%p", i, reinterpret_cast<void*>(state.addresses[i]));
+  }
   signal(sig, SIG_DFL);
   raise(sig);
 }
@@ -49,14 +75,7 @@ void install_crash_handlers() {
 
 constexpr int kWidth = 1920;
 constexpr int kHeight = 1080;
-constexpr int kOptionsCount = 3;
 constexpr float kMargin = 40.0f;
-
-const char* kOptions[kOptionsCount] = {
-    "CHECK FOR UPDATES",
-    "SKIP CHECK ON STARTUP",
-    "ABOUT",
-};
 
 ImFont* g_font_small = nullptr;
 ImFont* g_font_body = nullptr;
@@ -254,6 +273,11 @@ void handle_input(AppState& s, const InputState& in, const HttpGetFn& http,
           start_check(http, s.config.updateRepo);
         } else if (action == FlowAction::OpenWebSetup) {
           s.screen = Screen::WebSetup;
+          // Recompute: the network may have come up after launch.
+          const std::string ip = local_ip_address();
+          s.web_url = ip.empty() ? ""
+                                 : "http://" + ip + ":" + std::to_string(s.web_port) + "/" +
+                                       s.web_token + "/";
         }
       }
       break;
@@ -689,9 +713,6 @@ int run_app() {
   std::snprintf(token, sizeof(token), "%08x",
                 static_cast<unsigned>(SDL_GetTicks() ^ reinterpret_cast<uintptr_t>(&state)));
   state.web_token = token;
-  const std::string ip = local_ip_address();
-  state.web_url = ip.empty() ? "" : "http://" + ip + ":8080/" + state.web_token + "/";
-
   WebSetupHandlers handlers;
   handlers.set_key = [](const std::string& key) {
     std::lock_guard<std::mutex> lock(g_web_mutex);
@@ -713,9 +734,18 @@ int run_app() {
   };
 
   std::string server_error;
-  if (!start_web_server(8080, state.web_token, handlers, server_error)) {
+  if (start_web_server(8080, state.web_token, handlers, server_error)) {
+    state.web_port = web_server_port();
+  } else {
     app_log("web: %s", server_error.c_str());
     state.toast = "Web setup unavailable: " + server_error;
+  }
+  {
+    const std::string ip = local_ip_address();
+    state.web_url = ip.empty()
+                        ? ""
+                        : "http://" + ip + ":" + std::to_string(state.web_port) + "/" +
+                              state.web_token + "/";
   }
   start_worker(queue, request, download);
 

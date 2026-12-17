@@ -358,8 +358,10 @@ bool start_web_server(uint16_t preferred_port, const std::string& token,
     }
     sock_set_reuseaddr(g_listen_fd);
 
-    if (sock_bind_any(g_listen_fd, port) != 0) {
-      app_log("web: bind failed on port %u: errno %d", static_cast<unsigned>(port), errno);
+    const int bind_rv = sock_bind_any(g_listen_fd, port);
+    if (bind_rv != 0) {
+      app_log("web: bind failed on port %u: 0x%08X", static_cast<unsigned>(port),
+              static_cast<unsigned>(bind_rv));
       sock_close(g_listen_fd);
       g_listen_fd = -1;
       continue;

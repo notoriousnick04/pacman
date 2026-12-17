@@ -50,7 +50,10 @@ void heap_unlink(Header* header) {
 
 }  // namespace
 
+void heap_check_all();
+
 void* operator new(std::size_t size) {
+  heap_check_all();  // damage is reported right after the write, not a second later
   const std::size_t request = size ? size : 1;
   char* raw = static_cast<char*>(std::malloc(sizeof(Header) + request + sizeof(uint64_t)));
   if (!raw) {

@@ -88,22 +88,3 @@ TEST(routes_by_final_name) {
   CHECK_EQ(destination_dir("game.pkg", "/data/pkg", "/data/dl"), std::string("/data/pkg"));
   CHECK_EQ(destination_dir("movie.mp4", "/data/pkg", "/data/dl"), std::string("/data/dl"));
 }
-
-TEST(pause_and_resume_queued_job) {
-  DownloadQueue q("/p", "/d");
-  int id = q.submit("https://x/1.pkg", "");
-  q.pause(id);
-  CHECK(q.snapshot()[0].state == JobState::Paused);
-  q.resume(id);
-  CHECK(q.snapshot()[0].state == JobState::Queued);
-}
-
-TEST(pause_active_job_requests_it) {
-  DownloadQueue q("/p", "/d");
-  int id = q.submit("https://x/1.pkg", "");
-  DownloadJob job;
-  q.next_queued(job);  // Resolving
-  q.update(id, [](DownloadJob& j) { j.state = JobState::Downloading; });
-  q.pause(id);
-  CHECK(q.pause_requested(id));
-}

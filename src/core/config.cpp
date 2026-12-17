@@ -41,8 +41,6 @@ Config config_load(const std::string& path) {
     return cfg;
   }
 
-  read_bool(root, "skipUpdateCheck", cfg.skipUpdateCheck);
-  read_string(root, "updateRepo", cfg.updateRepo);
   read_string(root, "torboxApiKey", cfg.torboxApiKey);
   read_bool(root, "insecureTls", cfg.insecureTls);
 
@@ -56,8 +54,6 @@ bool config_save(const Config& cfg, const std::string& path) {
   if (!parent.empty()) std::filesystem::create_directories(parent, ec);
 
   cJSON* root = cJSON_CreateObject();
-  cJSON_AddBoolToObject(root, "skipUpdateCheck", cfg.skipUpdateCheck);
-  cJSON_AddStringToObject(root, "updateRepo", cfg.updateRepo.c_str());
   cJSON_AddStringToObject(root, "torboxApiKey", cfg.torboxApiKey.c_str());
   cJSON_AddBoolToObject(root, "insecureTls", cfg.insecureTls);
 

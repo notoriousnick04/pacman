@@ -57,16 +57,14 @@ bool transfer(DownloadQueue& queue, int id, const std::string& url, const std::s
             j.done_bytes = offset + done;
             if (total > 0) j.total_bytes = total;
             j.speed_bps = speed;
-            j.eta_seconds = eta_seconds(j.total_bytes, j.done_bytes, speed);
           });
         },
-        [&] { return queue.cancelled() || queue.pause_requested(id); });
+        [&] { return queue.cancelled(); });
   };
 
   HttpDownloadResult res = attempt();
   // An expired or Range-hostile link cannot resume: restart once from zero.
-  if (!res.ok && res.error == "server does not support resume" &&
-      !queue.cancelled() && !queue.pause_requested(id)) {
+  if (!res.ok && res.error == "server does not support resume" && !queue.cancelled()) {
     app_log("worker: resume refused, restarting %s from scratch", dest.c_str());
     queue.update(id, [](DownloadJob& j) {
       j.error = "restarted from 0 (server refused to resume)";
@@ -76,15 +74,6 @@ bool transfer(DownloadQueue& queue, int id, const std::string& url, const std::s
   }
 
   if (!res.ok) {
-    if (queue.pause_requested(id)) {
-      // Keep the partial file: resume continues from it.
-      queue.update(id, [](DownloadJob& j) {
-        j.state = JobState::Paused;
-        j.speed_bps = 0;
-        j.eta_seconds = 0;
-      });
-      return false;
-    }
     std::remove(part.c_str());
     set_failed(queue, id, res.error);
     return false;
@@ -140,10 +129,6 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
   bool ready = false;
   std::string last_poll_error;
   for (int attempt = 0; attempt < kPollAttempts; ++attempt) {
-    if (queue.pause_requested(job.id)) {
-      queue.update(job.id, [](DownloadJob& j) { j.state = JobState::Paused; });
-      return;
-    }
     if (queue.cancelled()) {
       set_failed(queue, job.id, "cancelled");
       return;

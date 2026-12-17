@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-enum class JobState { Queued, Resolving, Downloading, Paused, Done, Failed };
+enum class JobState { Queued, Resolving, Downloading, Done, Failed };
 const char* job_state_name(JobState state);
 
 struct DownloadJob {
@@ -16,9 +16,7 @@ struct DownloadJob {
   unsigned long total_bytes = 0;
   unsigned long done_bytes = 0;
   unsigned long speed_bps = 0;
-  unsigned long eta_seconds = 0;
   JobState state = JobState::Queued;
-  bool pause_requested = false;
   std::string error;
   std::string torbox_key;
 };
@@ -52,10 +50,6 @@ class DownloadQueue {
   bool next_queued(DownloadJob& out);
 
   void update(int id, const std::function<void(DownloadJob&)>& fn);
-
-  void pause(int id);
-  void resume(int id);
-  bool pause_requested(int id) const;
 
   void cancel();
   bool cancelled() const;

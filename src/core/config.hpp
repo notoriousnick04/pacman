@@ -4,8 +4,6 @@
 #include "app_info.h"
 
 struct Config {
-  bool skipUpdateCheck = false;
-  std::string updateRepo = app::kUpdateRepo;
   std::string torboxApiKey;
   bool insecureTls = false;
 };

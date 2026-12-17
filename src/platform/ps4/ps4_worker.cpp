@@ -68,6 +68,9 @@ bool transfer(DownloadQueue& queue, int id, const std::string& url, const std::s
   if (!res.ok && res.error == "server does not support resume" &&
       !queue.cancelled() && !queue.pause_requested(id)) {
     app_log("worker: resume refused, restarting %s from scratch", dest.c_str());
+    queue.update(id, [](DownloadJob& j) {
+      j.error = "restarted from 0 (server refused to resume)";
+    });
     std::remove(part.c_str());
     res = attempt();
   }
@@ -181,6 +184,7 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
     j.total_bytes = list.total_size;
     j.done_bytes = 0;
     j.state = JobState::Downloading;
+    if (!list.files.empty()) j.display_name = sanitize_filename(list.files[0].name);
   });
 
   unsigned long offset = 0;

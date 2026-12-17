@@ -431,8 +431,10 @@ void draw_downloads(AppState& s) {
         if (job.eta_seconds > 0) meta += "   ETA " + format_eta(job.eta_seconds);
       }
       text_at(ImVec2(bar_min.x, y + 34), meta.c_str(), theme::kDim, g_font_small);
-      if (job.state == JobState::Failed && !job.error.empty()) {
-        text_at(ImVec2(min.x + 60, y + 58), job.error.c_str(), IM_COL32(255, 107, 107, 255),
+      if (!job.error.empty()) {
+        text_at(ImVec2(min.x + 60, y + 58), job.error.c_str(),
+                job.state == JobState::Failed ? IM_COL32(255, 107, 107, 255)
+                                              : theme::kDim,
                 g_font_small);
         y += 30;
       }
@@ -966,6 +968,28 @@ int run_app() {
       g_alloc_phase = "idle";
     } else {
       SDL_Delay(10);
+    }
+
+    // Live queue progress: redraw at ~4 fps while any job is active so the
+    // bars, speed and ETA actually move (plus one final redraw on settle).
+    {
+      static uint32_t last_queue_redraw = 0;
+      static bool had_active = false;
+      bool active = false;
+      if (state.queue) {
+        for (const DownloadJob& job : state.queue->snapshot()) {
+          if (job.state == JobState::Queued || job.state == JobState::Resolving ||
+              job.state == JobState::Downloading) {
+            active = true;
+            break;
+          }
+        }
+      }
+      if ((active || had_active) && SDL_GetTicks() - last_queue_redraw >= 250) {
+        last_queue_redraw = SDL_GetTicks();
+        dirty = true;
+      }
+      had_active = active;
     }
 
     ++heartbeat_frames;

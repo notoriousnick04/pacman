@@ -10,7 +10,7 @@
 
 #include "core/log.hpp"
 
-thread_local const char* g_alloc_phase = "startup";
+const char* g_alloc_phase = "startup";
 
 namespace {
 

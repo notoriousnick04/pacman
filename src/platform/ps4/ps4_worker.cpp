@@ -14,7 +14,7 @@
 #include "core/torbox.hpp"
 #include "core/web_form.hpp"
 
-extern thread_local const char* g_alloc_phase;
+extern const char* g_alloc_phase;
 
 namespace {
 

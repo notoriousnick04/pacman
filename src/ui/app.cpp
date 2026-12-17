@@ -35,7 +35,7 @@
 #include "ui/theme.hpp"
 
 // Read by the operator new override in ps4_new.cpp when an allocation fails.
-extern thread_local const char* g_alloc_phase;
+extern const char* g_alloc_phase;
 
 namespace {
 

@@ -1,12 +1,13 @@
 #pragma once
 #include <cstdarg>
 #include <cstdio>
-#include <string>
 #include <sys/stat.h>
 
 #include "app_info.h"
 
 // Milestone log: /data/pacman/pacman.log on the console, stderr on the host.
+// Deliberately allocation-free (fixed buffer + snprintf): it is also used from
+// crash handlers, where allocating could deadlock.
 inline void app_log(const char* fmt, ...) {
 #ifdef PACMAN_HOST
   va_list args;
@@ -15,8 +16,10 @@ inline void app_log(const char* fmt, ...) {
   va_end(args);
   std::fputc('\n', stderr);
 #else
+  char path[128];
+  std::snprintf(path, sizeof(path), "%s/pacman.log", app::kDataDir);
   mkdir(app::kDataDir, 0777);
-  FILE* f = std::fopen((std::string(app::kDataDir) + "/pacman.log").c_str(), "a");
+  FILE* f = std::fopen(path, "a");
   if (!f) return;
   va_list args;
   va_start(args, fmt);

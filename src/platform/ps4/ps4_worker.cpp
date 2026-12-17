@@ -12,6 +12,7 @@
 #include "core/log.hpp"
 #include "core/speed_meter.hpp"
 #include "core/torbox.hpp"
+#include "core/web_form.hpp"
 
 namespace {
 
@@ -173,6 +174,9 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
     return;
   }
 
+  app_log("worker: item %ld ready (state=%s finished=%d present=%d files=%u)", web_id,
+          list.state.c_str(), list.finished ? 1 : 0, list.present ? 1 : 0,
+          static_cast<unsigned>(list.files.size()));
   queue.update(job.id, [&](DownloadJob& j) {
     j.total_bytes = list.total_size;
     j.done_bytes = 0;
@@ -185,14 +189,28 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
       set_failed(queue, job.id, "cancelled");
       return;
     }
-    HttpRequestOptions dl_opts;
-    dl_opts.headers = {{"Authorization", "Bearer " + job.torbox_key}};
-    HttpResult dl_res = g_request(std::string(torbox_base()) + "/webdl/requestdl?web_id=" +
+    // requestdl takes the token as a query parameter (per the API docs); the
+    // file may also take a moment to become available, so retry briefly.
+    const std::string requestdl_url = std::string(torbox_base()) + "/webdl/requestdl?token=" +
+                                      urlencode(job.torbox_key) + "&web_id=" +
                                       std::to_string(web_id) + "&file_id=" +
-                                      std::to_string(file.id),
-                                  dl_opts);
+                                      std::to_string(file.id);
     std::string url;
-    if (!dl_res.ok() || !torbox_parse_requestdl(dl_res.body, url, error)) {
+    bool got_link = false;
+    for (int attempt = 0; attempt < 5 && !got_link; ++attempt) {
+      if (attempt > 0) usleep(2 * 1000 * 1000);
+      if (queue.cancelled()) {
+        set_failed(queue, job.id, "cancelled");
+        return;
+      }
+      HttpRequestOptions dl_opts;
+      dl_opts.headers = {{"Authorization", "Bearer " + job.torbox_key}};
+      HttpResult dl_res = g_request(requestdl_url, dl_opts);
+      app_log("worker: requestdl attempt %d -> status=%ld err=%s body=%.160s", attempt + 1,
+              dl_res.status, dl_res.error.c_str(), dl_res.body.c_str());
+      if (dl_res.ok() && torbox_parse_requestdl(dl_res.body, url, error)) got_link = true;
+    }
+    if (!got_link) {
       set_failed(queue, job.id, "TorBox: " + (error.empty() ? "could not get a link" : error));
       return;
     }

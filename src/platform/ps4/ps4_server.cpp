@@ -17,6 +17,8 @@
 #ifndef PACMAN_HOST
 #include <orbis/Net.h>
 #include <orbis/NetCtl.h>
+#include <orbis/Sysmodule.h>
+#include <orbis/_types/sysmodule.h>
 #endif
 
 #include "core/log.hpp"
@@ -337,6 +339,14 @@ bool start_web_server(uint16_t preferred_port, const std::string& token,
   g_token = token;
   g_handlers = std::move(handlers);
   g_stop = false;
+
+#ifndef PACMAN_HOST
+  // Same prerequisites as working homebrew: the NET module, then the stack.
+  app_log("web: load net module = 0x%08X",
+          static_cast<unsigned>(sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_NET)));
+  app_log("web: sceNetCtlInit = 0x%08X", static_cast<unsigned>(sceNetCtlInit()));
+  app_log("web: sceNetInit = 0x%08X", static_cast<unsigned>(sceNetInit()));
+#endif
 
   const uint16_t candidates[] = {preferred_port, static_cast<uint16_t>(preferred_port + 1),
                                  static_cast<uint16_t>(preferred_port + 2), 9080, 12800};

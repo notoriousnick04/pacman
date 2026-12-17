@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <cctype>
+#include <exception>
 #include <mutex>
 #include <cstdarg>
 #include <cstdio>
@@ -50,6 +51,29 @@ UnwindReasonCode unwind_callback(_Unwind_Context* context, void* arg) {
   const uintptr_t ip = _Unwind_GetIP(context);
   if (ip && state->count < 16) state->addresses[state->count++] = ip;
   return 0;  // _URC_NO_REASON
+}
+
+// Overrides the libc assert so its message reaches our log (stderr is lost
+// on the console).
+extern "C" void __assert_fail(const char* expr, const char* file, int line,
+                             const char* func) {
+  app_log("ASSERT FAILED: %s at %s:%d (%s)", expr, file, line, func ? func : "?");
+  abort();
+}
+
+void terminate_handler() {
+  if (std::exception_ptr current = std::current_exception()) {
+    try {
+      std::rethrow_exception(current);
+    } catch (const std::exception& e) {
+      app_log("TERMINATE: uncaught exception: %s", e.what());
+    } catch (...) {
+      app_log("TERMINATE: uncaught non-std exception");
+    }
+  } else {
+    app_log("TERMINATE: no active exception (joinable thread destroyed or noexcept violation)");
+  }
+  abort();
 }
 
 void crash_handler(int sig) {
@@ -132,7 +156,13 @@ void start_check(const HttpGetFn& http, const std::string& repo) {
   if (g_check_thread.joinable()) return;
   g_check_done = false;
   g_check_thread = std::thread([http, repo]() {
-    g_check_result = check_for_update(repo, current_version(), http);
+    try {
+      g_check_result = check_for_update(repo, current_version(), http);
+    } catch (const std::exception& e) {
+      g_check_result.error = std::string("exception: ") + e.what();
+    } catch (...) {
+      g_check_result.error = "exception: unknown";
+    }
     g_check_done = true;
   });
 }
@@ -655,6 +685,7 @@ void draw(AppState& s) {
 
 int run_app() {
   install_crash_handlers();
+  std::set_terminate(terminate_handler);
   app_log("run_app: enter v%s", app::kVersion);
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK) != 0) {
     app_log("SDL_Init failed: %s", SDL_GetError());
@@ -761,6 +792,7 @@ int run_app() {
   int heartbeat_frames = 0;
 
   while (running) {
+    try {
     const Uint32 frame_start = SDL_GetTicks();
     InputState in = poll_input();
     if (in.quit) running = false;
@@ -926,6 +958,13 @@ int run_app() {
     }
 
     if (state.quitRequested) running = false;
+    } catch (const std::exception& e) {
+      app_log("EXCEPTION in main loop: %s", e.what());
+      throw;
+    } catch (...) {
+      app_log("EXCEPTION in main loop: unknown");
+      throw;
+    }
   }
 
   app_log("loop exited");

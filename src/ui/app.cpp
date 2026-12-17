@@ -7,7 +7,9 @@
 
 #include <atomic>
 #include <cctype>
+#include <cstdlib>
 #include <exception>
+#include <new>
 #include <mutex>
 #include <cstdarg>
 #include <cstdio>

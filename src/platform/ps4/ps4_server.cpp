@@ -40,10 +40,10 @@ SocketId sock_open() { return socket(AF_INET, SOCK_STREAM, 0); }
 void sock_close(SocketId fd) { close(fd); }
 void sock_abort(SocketId fd) { shutdown(fd, SHUT_RDWR); }
 
-int sock_bind_any(SocketId fd, uint16_t port) {
+int sock_bind_addr(SocketId fd, uint32_t address, uint16_t port) {
   sockaddr_in addr{};
   addr.sin_family = AF_INET;
-  addr.sin_addr.s_addr = htonl(INADDR_ANY);
+  addr.sin_addr.s_addr = address;
   addr.sin_port = htons(port);
   return bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr));
 }
@@ -98,12 +98,12 @@ SocketId sock_open() {
 void sock_close(SocketId fd) { sceNetSocketClose(fd); }
 void sock_abort(SocketId fd) { sceNetSocketAbort(fd, 0); }
 
-int sock_bind_any(SocketId fd, uint16_t port) {
+int sock_bind_addr(SocketId fd, uint32_t address, uint16_t port) {
   Ps4SockaddrIn addr{};
   addr.sin_len = sizeof(addr);
   addr.sin_family = ORBIS_NET_AF_INET;
   addr.sin_port = sceNetHtons(port);
-  addr.sin_addr = 0;  // INADDR_ANY
+  addr.sin_addr = address;
   return sceNetBind(fd, reinterpret_cast<OrbisNetSockaddr*>(&addr), sizeof(addr));
 }
 
@@ -358,7 +358,11 @@ bool start_web_server(uint16_t preferred_port, const std::string& token,
     }
     sock_set_reuseaddr(g_listen_fd);
 
-    const int bind_rv = sock_bind_any(g_listen_fd, port);
+    // The network sandbox refuses INADDR_ANY ("reserved area"); bind our own
+    // address, falling back to ANY only if the address is unknown.
+    const std::string ip = local_ip_address();
+    const uint32_t address = ip.empty() ? 0 : inet_addr(ip.c_str());
+    const int bind_rv = sock_bind_addr(g_listen_fd, address, port);
     if (bind_rv != 0) {
       app_log("web: bind failed on port %u: 0x%08X", static_cast<unsigned>(port),
               static_cast<unsigned>(bind_rv));

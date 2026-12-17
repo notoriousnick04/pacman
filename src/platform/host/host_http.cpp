@@ -1,13 +1,5 @@
 #include "core/http.hpp"
 
-HttpGetFn make_platform_http(const std::string& /*caBundlePath*/, bool /*insecure*/) {
-  return [](const std::string& /*url*/) -> HttpResult {
-    HttpResult res;
-    res.error = "network not available on host";
-    return res;
-  };
-}
-
 HttpRequestFn make_platform_request(const std::string& /*caBundlePath*/, bool /*insecure*/) {
   return [](const std::string& /*url*/, const HttpRequestOptions& /*options*/) -> HttpResult {
     HttpResult res;

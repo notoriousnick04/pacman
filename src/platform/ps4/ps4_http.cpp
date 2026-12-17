@@ -217,11 +217,6 @@ void close_request(Request& r) {
 
 }  // namespace
 
-HttpGetFn make_platform_http(const std::string& caBundlePath, bool insecure) {
-  HttpRequestFn request = make_platform_request(caBundlePath, insecure);
-  return [request](const std::string& url) { return request(url, HttpRequestOptions{}); };
-}
-
 HttpRequestFn make_platform_request(const std::string& caBundlePath, bool insecure) {
   return [caBundlePath, insecure](const std::string& url,
                                   const HttpRequestOptions& opts) -> HttpResult {

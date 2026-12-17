@@ -11,8 +11,6 @@ struct HttpResult {
   bool ok() const { return error.empty() && status >= 200 && status < 300; }
 };
 
-using HttpGetFn = std::function<HttpResult(const std::string& url)>;
-
 struct HttpRequestOptions {
   std::string method = "GET";
   std::vector<std::pair<std::string, std::string>> headers;
@@ -39,6 +37,5 @@ using HttpDownloadFn =
                                     const CancelFn& cancel)>;
 
 // caBundlePath: PEM file with CA roots. insecure: skip certificate checks.
-HttpGetFn make_platform_http(const std::string& caBundlePath, bool insecure);
 HttpRequestFn make_platform_request(const std::string& caBundlePath, bool insecure);
 HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool insecure);

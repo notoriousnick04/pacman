@@ -18,7 +18,7 @@ LD  := ld.lld
 
 BUILD_ID := $(shell git rev-parse --short HEAD 2>/dev/null || echo dev)
 
-CFLAGS   := --target=x86_64-pc-freebsd12-elf -O2 -fPIC -funwind-tables \
+CFLAGS   := --target=x86_64-pc-freebsd12-elf -O2 -fPIC -funwind-tables -MMD -MP \
             -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -DPACMAN_BUILD_ID=\"$(BUILD_ID)\" -I src -I third_party/cjson
 CXXFLAGS := $(CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1 -include time.h \
             -I third_party/imgui -I third_party/imgui/backends -I third_party/qrcodegen -I $(TOOLCHAIN)/include/SDL2
@@ -100,6 +100,8 @@ $(PKGDIR)/%: pkg/%
 $(PKGDIR)/assets/%: assets/%
 	@mkdir -p $(dir $@)
 	cp $< $@
+
+-include $(OBJS:.o=.d) $(IMGUI_OBJS:.o=.d) $(COBJS:.o=.d)
 
 clean:
 	rm -rf $(BUILD)

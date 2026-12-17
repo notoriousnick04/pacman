@@ -314,6 +314,8 @@ void draw_downloads(AppState& s) {
         text_at(ImVec2(min.x + 60, y + 76), job.error.c_str(),
                 job.state == JobState::Failed ? IM_COL32(255, 107, 107, 255) : theme::kDim,
                 g_font_small);
+      } else if (!job.note.empty()) {
+        text_at(ImVec2(min.x + 60, y + 76), job.note.c_str(), theme::kDim, g_font_small);
       }
       y += 100;
     }

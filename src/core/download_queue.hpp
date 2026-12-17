@@ -17,6 +17,7 @@ struct DownloadJob {
   unsigned long done_bytes = 0;
   unsigned long speed_bps = 0;
   JobState state = JobState::Queued;
+  std::string note;   // progress hint, e.g. "torbox: downloading"
   std::string error;
   std::string torbox_key;
 };

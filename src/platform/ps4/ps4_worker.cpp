@@ -22,7 +22,7 @@ HttpRequestFn g_request;
 HttpDownloadFn g_download;
 
 constexpr int kPollSeconds = 3;
-constexpr int kPollAttempts = 100;  // ~5 minutes
+constexpr int kPollAttempts = 300;  // ~15 minutes (TorBox may fetch the file first)
 
 uint32_t now_ms() {
   timespec ts{};
@@ -144,6 +144,14 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
         break;
       }
       last_poll_error = error;
+      const std::string state_text = list.state.empty() ? error : list.state;
+      queue.update(job.id, [&](DownloadJob& j) {
+        j.note = "torbox: " + state_text;
+        if (list.total_size > 0) j.total_bytes = list.total_size;
+      });
+      if (attempt % 10 == 0) {
+        app_log("worker: item %ld not ready yet (state=%s)", web_id, state_text.c_str());
+      }
     } else {
       last_poll_error = list_res.error.empty() ? "HTTP " + std::to_string(list_res.status)
                                               : list_res.error;

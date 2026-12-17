@@ -190,8 +190,7 @@ void handle_input(AppState& s, const InputState& in) {
           // Recompute: the network may have come up after launch.
           const std::string ip = local_ip_address();
           s.web_url = ip.empty() ? ""
-                                 : "http://" + ip + ":" + std::to_string(s.web_port) + "/" +
-                                       s.web_token + "/";
+                                 : "http://" + ip + ":" + std::to_string(s.web_port) + "/";
         }
       }
       break;
@@ -319,7 +318,12 @@ void draw_web_setup(AppState& s) {
   const float url_w = text_width(g_font_small, s.web_url.c_str());
   text_at(ImVec2(cx - url_w / 2, qr_pos.y + qr_size + 60), s.web_url.c_str(), theme::kAccent,
           g_font_small);
-  centered_text(qr_pos.y + qr_size + 90, "O BACK", theme::kDim, g_font_small);
+
+  const std::string code_line = "CODE " + s.web_code;
+  const float code_w = text_width(g_font_title, code_line.c_str());
+  text_at(ImVec2(cx - code_w / 2, qr_pos.y + qr_size + 90), code_line.c_str(), theme::kText,
+          g_font_title);
+  centered_text(qr_pos.y + qr_size + 140, "O BACK", theme::kDim, g_font_small);
 }
 
 void draw_options(AppState& s) {
@@ -476,6 +480,9 @@ int run_app() {
   char token[16];
   std::snprintf(token, sizeof(token), "%08x", static_cast<unsigned>(seed));
   state.web_token = token;
+  char code[8];
+  std::snprintf(code, sizeof(code), "%04u", static_cast<unsigned>(seed / 2654435761u % 10000));
+  state.web_code = code;
   WebSetupHandlers handlers;
   handlers.set_key = [](const std::string& key) {
     std::lock_guard<std::mutex> lock(g_web_mutex);
@@ -497,7 +504,7 @@ int run_app() {
   };
 
   std::string server_error;
-  if (start_web_server(8080, state.web_token, handlers, server_error)) {
+  if (start_web_server(8080, state.web_token, state.web_code, handlers, server_error)) {
     state.web_port = web_server_port();
   } else {
     app_log("web: %s", server_error.c_str());
@@ -505,10 +512,8 @@ int run_app() {
   }
   {
     const std::string ip = local_ip_address();
-    state.web_url = ip.empty()
-                        ? ""
-                        : "http://" + ip + ":" + std::to_string(state.web_port) + "/" +
-                              state.web_token + "/";
+    state.web_url = ip.empty() ? ""
+                               : "http://" + ip + ":" + std::to_string(state.web_port) + "/";
   }
   start_worker(queue, request, download);
 

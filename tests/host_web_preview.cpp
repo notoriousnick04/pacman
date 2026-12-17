@@ -43,11 +43,11 @@ int main() {
   };
 
   std::string error;
-  if (!start_web_server(8080, "testtoken", handlers, error)) {
+  if (!start_web_server(8080, "testtoken", "1234", handlers, error)) {
     std::printf("preview: server failed: %s\n", error.c_str());
     return 1;
   }
-  std::printf("preview: http://127.0.0.1:8080/testtoken/ (type q + enter to stop)\n");
+  std::printf("preview: http://127.0.0.1:8080/ code 1234 (type q + enter to stop)\n");
 
   char line[256];
   while (std::fgets(line, sizeof(line), stdin)) {

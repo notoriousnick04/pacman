@@ -56,3 +56,35 @@ std::string render_page(const std::string& token, bool key_set,
        << "</body></html>\n";
   return page.str();
 }
+
+std::string render_code_page(bool wrong_code) {
+  std::ostringstream page;
+  page << "<!DOCTYPE html>\n"
+       << "<html><head><meta charset=\"utf-8\">"
+       << "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+       << "<title>Pacman</title>\n"
+       << "<style>\n"
+       << "body{background:#101226;color:#f0ecdc;font-family:'PacFont',monospace;"
+          "margin:0;padding:28px 14px;font-size:10px;line-height:1.7}\n"
+       << ".card{max-width:420px;margin:40px auto;background:#181c38;"
+          "border:4px solid #e8e4d0;box-shadow:8px 8px 0 #080814;padding:24px}\n"
+       << "h1{color:#ffd23f;font-size:16px;margin:0 0 10px}\n"
+       << "input{background:#101226;color:#f0ecdc;border:3px solid #e8e4d0;"
+          "padding:12px;width:100%;box-sizing:border-box;font-family:monospace;"
+          "font-size:26px;text-align:center;letter-spacing:10px;"
+          "box-shadow:inset 3px 3px 0 #080814}\n"
+       << "button{background:#ffd23f;color:#101226;border:3px solid #e8e4d0;"
+          "box-shadow:4px 4px 0 #080814;padding:10px 22px;margin-top:14px;"
+          "font-family:'PacFont',monospace;font-size:10px;cursor:pointer}\n"
+       << ".err{color:#ff6b6b;margin-top:10px}\n"
+       << "</style></head><body>\n"
+       << "<div class=\"card\">\n"
+       << "<h1>&#9679; PACMAN</h1>\n"
+       << "<div>ENTER THE 4-DIGIT CODE SHOWN ON THE TV</div>\n"
+       << "<form method=\"post\" action=\"/auth\">"
+       << "<input name=\"code\" inputmode=\"numeric\" maxlength=\"4\" autofocus>"
+       << "<button type=\"submit\">CONNECT</button></form>\n"
+       << (wrong_code ? "<div class=\"err\">WRONG CODE - TRY AGAIN</div>\n" : "")
+       << "</div>\n</body></html>\n";
+  return page.str();
+}

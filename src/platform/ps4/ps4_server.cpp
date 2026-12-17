@@ -157,6 +157,7 @@ std::atomic<bool> g_stop{false};
 SocketId g_listen_fd = -1;
 uint16_t g_port = 0;
 std::string g_token;
+std::string g_code;
 WebSetupHandlers g_handlers;
 
 void send_all(SocketId fd, const std::string& data) {
@@ -258,6 +259,23 @@ void handle_client(SocketId fd) {
 
   app_log("web: %s %s", head.method.c_str(), head.path.c_str());
 
+  // The code page: "/" asks for the 4-digit code, "/auth" checks it and
+  // redirects to the secret token URL.
+  if (head.method == "GET" && (head.path == "/" || head.path == "/index.html")) {
+    respond(fd, 200, "OK", render_code_page(false));
+    return;
+  }
+  if (head.method == "POST" && head.path == "/auth") {
+    const auto fields = parse_urlencoded(body);
+    auto it = fields.find("code");
+    if (it != fields.end() && it->second == g_code) {
+      redirect(fd, "/" + g_token + "/");
+    } else {
+      respond(fd, 200, "OK", render_code_page(true));
+    }
+    return;
+  }
+
   const std::string base = "/" + g_token;
   if (head.path != base && head.path != base + "/" && head.path != base + "/submit-key" &&
       head.path != base + "/submit-links" && head.path != base + "/pixel.ttf") {
@@ -348,10 +366,12 @@ std::string local_ip_address() {
 uint16_t web_server_port() { return g_port; }
 
 bool start_web_server(uint16_t preferred_port, const std::string& token,
-                      WebSetupHandlers handlers, std::string& error) {
+                      const std::string& code, WebSetupHandlers handlers,
+                      std::string& error) {
   if (g_server_thread.joinable()) return true;
 
   g_token = token;
+  g_code = code;
   g_handlers = std::move(handlers);
   g_stop = false;
 

@@ -12,7 +12,7 @@ struct WebSetupHandlers {
 
 // Tries preferred_port, then a few nearby ports if it is taken.
 bool start_web_server(uint16_t preferred_port, const std::string& token,
-                      WebSetupHandlers handlers, std::string& error);
+                      const std::string& code, WebSetupHandlers handlers, std::string& error);
 void stop_web_server();
 
 // The port actually bound (valid after a successful start).

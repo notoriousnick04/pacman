@@ -14,6 +14,7 @@ struct AppState {
   int optionsIndex = 0;
   std::string web_token;
   std::string web_url;
+  std::string web_code;
   unsigned short web_port = 8080;
   DownloadQueue* queue = nullptr;
   std::string toast;

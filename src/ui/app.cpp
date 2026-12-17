@@ -35,6 +35,9 @@
 #include "ui/soft_renderer.hpp"
 #include "ui/theme.hpp"
 
+// Read by the operator new override in ps4_new.cpp when an allocation fails.
+const char* g_alloc_phase = "startup";
+
 namespace {
 
 // Minimal unwind declarations: the SDK has no unwind.h but libc exports these.

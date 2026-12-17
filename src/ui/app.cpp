@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "app_info.h"
+#include "core/backtrace.hpp"
 #include "core/config.hpp"
 #include "core/http.hpp"
 #include "core/speed_meter.hpp"
@@ -39,33 +40,6 @@ extern const char* g_alloc_phase;
 
 namespace {
 
-// Minimal unwind declarations: the SDK has no unwind.h but libc exports these.
-struct _Unwind_Context;
-using UnwindReasonCode = int;
-using UnwindTraceFn = UnwindReasonCode (*)(_Unwind_Context*, void*);
-extern "C" UnwindReasonCode _Unwind_Backtrace(UnwindTraceFn, void*);
-extern "C" uintptr_t _Unwind_GetIP(_Unwind_Context*);
-
-struct BacktraceState {
-  uintptr_t addresses[16];
-  int count;
-};
-
-UnwindReasonCode unwind_callback(_Unwind_Context* context, void* arg) {
-  BacktraceState* state = static_cast<BacktraceState*>(arg);
-  const uintptr_t ip = _Unwind_GetIP(context);
-  if (ip && state->count < 16) state->addresses[state->count++] = ip;
-  return 0;  // _URC_NO_REASON
-}
-
-// Overrides the libc assert so its message reaches our log (stderr is lost
-// on the console).
-extern "C" void __assert_fail(const char* expr, const char* file, int line,
-                             const char* func) {
-  app_log("ASSERT FAILED: %s at %s:%d (%s)", expr, file, line, func ? func : "?");
-  abort();
-}
-
 void terminate_handler() {
   if (std::exception_ptr current = std::current_exception()) {
     try {
@@ -82,14 +56,9 @@ void terminate_handler() {
 }
 
 void crash_handler(int sig) {
-  // Best effort in a signal handler; addresses are resolved offline against
-  // the ELF (base is the address of crash_handler itself).
-  BacktraceState state{};
-  _Unwind_Backtrace(unwind_callback, &state);
-  app_log("CRASH signal=%d base=%p", sig, reinterpret_cast<void*>(&crash_handler));
-  for (int i = 0; i < state.count; ++i) {
-    app_log("  bt[%d]=%p", i, reinterpret_cast<void*>(state.addresses[i]));
-  }
+  // Best effort in a signal handler; addresses are resolved offline.
+  app_log("CRASH signal=%d", sig);
+  log_backtrace("crash site:");
   signal(sig, SIG_DFL);
   raise(sig);
 }

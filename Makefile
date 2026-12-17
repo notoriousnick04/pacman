@@ -106,7 +106,7 @@ clean:
 
 HOST_CXX      ?= g++
 HOST_CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -I src -I tests -I third_party/cjson
-TEST_SRCS     := $(filter-out tests/host_web_preview.cpp,$(wildcard tests/*.cpp)) $(wildcard src/core/*.cpp) src/ui/raster.cpp src/ui/flow.cpp $(wildcard src/platform/host/*.cpp) $(wildcard third_party/cjson/*.c)
+TEST_SRCS     := $(filter-out tests/host_web_preview.cpp tests/host_render_check.cpp,$(wildcard tests/*.cpp)) $(wildcard src/core/*.cpp) src/ui/raster.cpp src/ui/flow.cpp $(wildcard src/platform/host/*.cpp) $(wildcard third_party/cjson/*.c)
 TEST_BIN      := $(BUILD)/run_tests
 
 test: $(TEST_BIN)

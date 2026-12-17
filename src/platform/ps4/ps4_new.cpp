@@ -8,6 +8,7 @@
 #include <new>
 #include <pthread.h>
 
+#include "core/backtrace.hpp"
 #include "core/log.hpp"
 
 const char* g_alloc_phase = "startup";
@@ -29,6 +30,7 @@ void* operator new(std::size_t size) {
   if (!raw) {
     app_log("OPERATOR NEW FAILED size=%zu phase=%s tid=%p", size, g_alloc_phase,
             reinterpret_cast<void*>(pthread_self()));
+    log_backtrace("allocation site:");
     throw std::bad_alloc();
   }
   Header* header = reinterpret_cast<Header*>(raw);

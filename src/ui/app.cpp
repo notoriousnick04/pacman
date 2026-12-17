@@ -37,6 +37,7 @@
 
 // Read by the operator new override in ps4_new.cpp when an allocation fails.
 extern const char* g_alloc_phase;
+void heap_check_all();
 
 namespace {
 
@@ -656,6 +657,7 @@ int run_app() {
 
     ++heartbeat_frames;
     if (SDL_GetTicks() - heartbeat_last >= 1000) {
+      heap_check_all();
       app_log("alive: %u ms, %d frames, screen=%d", SDL_GetTicks() - heartbeat_last,
               heartbeat_frames, static_cast<int>(state.screen));
       heartbeat_last = SDL_GetTicks();

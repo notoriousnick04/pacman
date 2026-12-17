@@ -1,7 +1,9 @@
 // Allocation diagnostics for the console (stderr goes nowhere there):
-// - logs the requested size, UI phase and thread when an allocation fails
-// - canary-checks every allocation on free, so a buffer overflow is reported
-//   with the size that was overrun
+// - logs the requested size, UI phase, thread and call stack when an
+//   allocation fails
+// - keeps a registry of live blocks with canaries around each one, scanned
+//   periodically so an overrun is reported (with the victim's size and the
+//   phase that allocated it) instead of silently corrupting an object
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -20,7 +22,31 @@ constexpr uint64_t kCanary = 0x5041434D414E504Bull;  // "PACMANPK"
 struct Header {
   std::size_t size;
   uint64_t canary;
+  const char* phase;
+  Header* prev;
+  Header* next;
 };
+
+pthread_mutex_t g_heap_mutex = PTHREAD_MUTEX_INITIALIZER;
+Header* g_heap_head = nullptr;
+
+void heap_link(Header* header) {
+  pthread_mutex_lock(&g_heap_mutex);
+  header->prev = nullptr;
+  header->next = g_heap_head;
+  if (g_heap_head) g_heap_head->prev = header;
+  g_heap_head = header;
+  pthread_mutex_unlock(&g_heap_mutex);
+}
+
+void heap_unlink(Header* header) {
+  pthread_mutex_lock(&g_heap_mutex);
+  if (header->prev) header->prev->next = header->next;
+  if (header->next) header->next->prev = header->prev;
+  if (g_heap_head == header) g_heap_head = header->next;
+  header->prev = header->next = nullptr;
+  pthread_mutex_unlock(&g_heap_mutex);
+}
 
 }  // namespace
 
@@ -36,8 +62,11 @@ void* operator new(std::size_t size) {
   Header* header = reinterpret_cast<Header*>(raw);
   header->size = request;
   header->canary = kCanary;
+  header->phase = g_alloc_phase;
+  header->prev = header->next = nullptr;
   char* user = raw + sizeof(Header);
   *reinterpret_cast<uint64_t*>(user + request) = kCanary;
+  heap_link(header);
   return user;
 }
 
@@ -47,12 +76,12 @@ void operator delete(void* p) noexcept {
   if (!p) return;
   char* raw = static_cast<char*>(p) - sizeof(Header);
   Header* header = reinterpret_cast<Header*>(raw);
-  const uint64_t back =
-      *reinterpret_cast<uint64_t*>(static_cast<char*>(p) + header->size);
+  heap_unlink(header);
+  const uint64_t back = *reinterpret_cast<uint64_t*>(static_cast<char*>(p) + header->size);
   if (header->canary != kCanary || back != kCanary) {
-    app_log("HEAP CANARY CORRUPTED size=%zu front_bad=%d back_bad=%d phase=%s tid=%p",
+    app_log("HEAP CANARY CORRUPTED size=%zu front_bad=%d back_bad=%d allocated_in=%s freed_in=%s",
             header->size, header->canary != kCanary ? 1 : 0, back != kCanary ? 1 : 0,
-            g_alloc_phase, reinterpret_cast<void*>(pthread_self()));
+            header->phase, g_alloc_phase);
   }
   std::free(raw);
 }
@@ -60,3 +89,33 @@ void operator delete(void* p) noexcept {
 void operator delete[](void* p) noexcept { operator delete(p); }
 void operator delete(void* p, std::size_t) noexcept { operator delete(p); }
 void operator delete[](void* p, std::size_t) noexcept { operator delete(p); }
+
+// Scans every live block; call periodically from the main loop.
+void heap_check_all() {
+  struct Finding {
+    std::size_t size;
+    int front_bad;
+    int back_bad;
+    const char* phase;
+  };
+  Finding findings[8];
+  int count = 0;
+
+  pthread_mutex_lock(&g_heap_mutex);
+  for (Header* h = g_heap_head; h && count < 8; h = h->next) {
+    const uint64_t back =
+        *reinterpret_cast<uint64_t*>(reinterpret_cast<char*>(h) + sizeof(Header) + h->size);
+    if (h->canary != kCanary || back != kCanary) {
+      findings[count++] = {h->size, h->canary != kCanary ? 1 : 0, back != kCanary ? 1 : 0,
+                           h->phase};
+    }
+  }
+  pthread_mutex_unlock(&g_heap_mutex);
+
+  // Log outside the lock: app_log allocates too.
+  for (int i = 0; i < count; ++i) {
+    app_log("HEAP DAMAGE size=%zu front_bad=%d back_bad=%d allocated_in=%s checked_in=%s",
+            findings[i].size, findings[i].front_bad, findings[i].back_bad, findings[i].phase,
+            g_alloc_phase);
+  }
+}

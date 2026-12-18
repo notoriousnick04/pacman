@@ -4,3 +4,5 @@ toolchain/
 .dotnet/
 .superpowers/
 tools/.cache/
+worker/build/
+worker/pacman-worker.elf

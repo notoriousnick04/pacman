@@ -35,6 +35,8 @@
 #include "ui/soft_renderer.hpp"
 #include "ui/theme.hpp"
 
+#include <orbis/SystemService.h>
+
 #ifndef PACMAN_BUILD_ID
 #define PACMAN_BUILD_ID "dev"
 #endif
@@ -673,6 +675,12 @@ int run_app() {
       if ((active || had_active) && SDL_GetTicks() - last_queue_redraw >= 250) {
         last_queue_redraw = SDL_GetTicks();
         dirty = true;
+      }
+      // Don't let the console enter rest mode in the middle of a transfer.
+      static uint32_t last_keep_awake = 0;
+      if (active && SDL_GetTicks() - last_keep_awake >= 10000) {
+        last_keep_awake = SDL_GetTicks();
+        sceSystemServicePowerTick();
       }
       had_active = active;
     }

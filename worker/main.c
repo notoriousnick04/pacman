@@ -184,7 +184,18 @@ int _main(void) {
       numbered_path(g_path, INBOX_DIR, number, ".cmd");
       handle_command(number, g_path);
     }
-    stage("scan");
+    // Diagnostic: prove whether the payload can open an inbox file at all.
+    {
+      const int probe_fd = open("/data/pacman/worker/inbox/1.cmd", O_RDONLY, 0);
+      if (probe_fd >= 0) {
+        const int n = read(probe_fd, g_line, sizeof(g_line) - 1);
+        g_line[n > 0 ? n : 0] = 0;
+        close(probe_fd);
+        stage(g_line);
+      } else {
+        stage("scan no-open");
+      }
+    }
     sceKernelSleep(2);
   }
 }

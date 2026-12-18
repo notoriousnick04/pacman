@@ -106,9 +106,18 @@ bool send_worker_payload(const std::string& elf_path, std::string& error) {
 
 bool worker_alive() {
   struct stat st;
-  if (stat(kHeartbeat, &st) != 0) return false;
-  const long age = static_cast<long>(time(nullptr)) - static_cast<long>(st.st_mtime);
-  return heartbeat_fresh(age <= 0 ? 0 : static_cast<unsigned long>(age) * 1000);
+  const int rv = stat(kHeartbeat, &st);
+  const long age =
+      rv == 0 ? static_cast<long>(time(nullptr)) - static_cast<long>(st.st_mtime) : -1;
+  const bool alive =
+      rv == 0 && heartbeat_fresh(age <= 0 ? 0 : static_cast<unsigned long>(age) * 1000);
+
+  static int last = -1;
+  if (static_cast<int>(alive) != last) {
+    last = static_cast<int>(alive);
+    app_log("worker: alive=%d (stat=%d age=%ld)", alive ? 1 : 0, rv, age);
+  }
+  return alive;
 }
 
 bool send_worker_command(const WorkerCommand& cmd) {

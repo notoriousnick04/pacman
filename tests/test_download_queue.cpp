@@ -102,3 +102,19 @@ TEST(explains_password_errors) {
   CHECK_EQ(explain_job_error("HTTP 404"), std::string("HTTP 404"));
   CHECK_EQ(explain_job_error(""), std::string(""));
 }
+
+TEST(password_required_job_retries_with_password) {
+  DownloadQueue q("/p", "/d");
+  int id = q.submit("https://x/1.pkg", "key");
+  DownloadJob job;
+  q.next_queued(job);
+  q.update(id, [](DownloadJob& j) {
+    j.state = JobState::PasswordRequired;
+    j.error = "TorBox: password required";
+  });
+  q.set_password(id, "hunter2");
+  const DownloadJob& updated = q.snapshot()[0];
+  CHECK(updated.state == JobState::Queued);
+  CHECK_EQ(updated.password, std::string("hunter2"));
+  CHECK(updated.error.empty());
+}

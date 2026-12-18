@@ -278,7 +278,8 @@ void handle_client(SocketId fd) {
 
   const std::string base = "/" + g_token;
   if (head.path != base && head.path != base + "/" && head.path != base + "/submit-key" &&
-      head.path != base + "/submit-links" && head.path != base + "/pixel.ttf") {
+      head.path != base + "/submit-links" && head.path != base + "/set-password" &&
+      head.path != base + "/pixel.ttf") {
     respond(fd, 403, "Forbidden", "forbidden");
     return;
   }
@@ -301,6 +302,16 @@ void handle_client(SocketId fd) {
       auto it = fields.find("key");
       if (it != fields.end() && !it->second.empty() && g_handlers.set_key) {
         g_handlers.set_key(it->second);
+      }
+      redirect(fd, base + "/");
+      return;
+    }
+    if (head.path == base + "/set-password") {
+      auto id = fields.find("id");
+      auto pw = fields.find("password");
+      if (id != fields.end() && pw != fields.end() && !pw->second.empty() &&
+          g_handlers.set_password) {
+        g_handlers.set_password(std::atoi(id->second.c_str()), pw->second);
       }
       redirect(fd, base + "/");
       return;

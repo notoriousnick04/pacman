@@ -124,7 +124,15 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
   long web_id = 0;
   std::string error;
   if (!torbox_parse_create(res.body, web_id, error)) {
-    set_failed(queue, job.id, explain_job_error("TorBox: " + error));
+    std::string lowered = lower(error);
+    if (lowered.find("password") != std::string::npos) {
+      queue.update(job.id, [&](DownloadJob& j) {
+        j.state = JobState::PasswordRequired;
+        j.error = "TorBox: " + error;
+      });
+    } else {
+      set_failed(queue, job.id, "TorBox: " + error);
+    }
     return;
   }
   app_log("worker: TorBox item %ld created for %s", web_id, job.source_url.c_str());

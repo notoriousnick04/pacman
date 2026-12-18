@@ -92,11 +92,12 @@ std::vector<ToastEntry> g_toasts;
 
 // The web server thread never touches AppState: it posts commands here and
 // the UI thread applies them (avoids racing on our strings).
-enum class WebCommandKind { SetKey, SubmitLinks };
+enum class WebCommandKind { SetKey, SubmitLinks, SetPassword };
 struct WebCommand {
   WebCommandKind kind;
   std::string value;
   std::string password;
+  int job_id = 0;
 };
 std::mutex g_web_mutex;
 std::vector<WebCommand> g_web_commands;
@@ -235,22 +236,27 @@ void draw_qr_panel(AppState& s) {
     return;
   }
 
-  const float qr_size = 300.0f;
-  draw_qr(dl, s.web_url, ImVec2(cx - qr_size / 2, min.y + 70), qr_size, theme::kShadow,
+  // The QR's quiet zone extends ~4 modules past the symbol on each side, so
+  // the text below starts after it.
+  const float qr_size = 280.0f;
+  const float qr_top = min.y + 60;
+  draw_qr(dl, s.web_url, ImVec2(cx - qr_size / 2, qr_top), qr_size, theme::kShadow,
           theme::kBorder);
+  // 4-module quiet zone: module size is qr_size / 33 for a version-4 code.
+  const float text_top = qr_top + qr_size + qr_size / 33.0f * 4.0f + 24.0f;
 
   const float url_w = text_width(g_font_small, s.web_url.c_str());
-  text_at(ImVec2(cx - url_w / 2, min.y + 400), s.web_url.c_str(), theme::kAccent,
+  text_at(ImVec2(cx - url_w / 2, text_top), s.web_url.c_str(), theme::kAccent,
           g_font_small);
 
   const std::string code_line = "CODE " + s.web_code;
   const float code_w = text_width(g_font_title, code_line.c_str());
-  text_at(ImVec2(cx - code_w / 2, min.y + 450), code_line.c_str(), theme::kText,
+  text_at(ImVec2(cx - code_w / 2, text_top + 40), code_line.c_str(), theme::kText,
           g_font_title);
 
   const char* hint = "SCAN OR OPEN THE LINK";
   const float hint_w = text_width(g_font_small, hint);
-  text_at(ImVec2(cx - hint_w / 2, min.y + 510), hint, theme::kDim, g_font_small);
+  text_at(ImVec2(cx - hint_w / 2, text_top + 90), hint, theme::kDim, g_font_small);
 }
 
 void draw_downloads(AppState& s) {
@@ -289,9 +295,11 @@ void draw_downloads(AppState& s) {
                         theme::kAccent);
     }
 
-    const ImU32 state_color = job.state == JobState::Failed ? IM_COL32(255, 107, 107, 255)
-                              : job.state == JobState::Done ? IM_COL32(125, 216, 125, 255)
-                                                            : theme::kDim;
+    const ImU32 state_color =
+        job.state == JobState::Failed   ? IM_COL32(255, 107, 107, 255)
+        : job.state == JobState::Done   ? IM_COL32(125, 216, 125, 255)
+        : job.state == JobState::PasswordRequired ? theme::kAccent
+                                                  : theme::kDim;
     char size_text[64];
     if (job.total_bytes > 0) {
       std::snprintf(size_text, sizeof(size_text), "%lu.%lu / %lu.%lu MB",
@@ -355,12 +363,14 @@ void draw_options(AppState& s) {
 void draw_toasts() {
   if (g_toasts.empty()) return;
   ImGuiViewport* vp = ImGui::GetMainViewport();
-  float y = vp->Pos.y + 200;
+  const float base_y = vp->Pos.y + vp->Size.y - 140;
+  int index = 0;
   for (const ToastEntry& t : g_toasts) {
+    const float y = base_y - 80.0f * (index + 1);
     const std::string shown = upper(t.text);
     const float w = text_width(g_font_body, shown.c_str()) + 64;
     const float h = 64;
-    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x - kMargin - w - 6, y));
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + kMargin + 6, y));
     ImGui::SetNextWindowSize(ImVec2(w, h));
     if (ImGui::Begin("##toast", nullptr,
                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings |
@@ -373,7 +383,7 @@ void draw_toasts() {
               g_font_body);
     }
     ImGui::End();
-    y += h + 16;
+    ++index;
   }
 }
 
@@ -478,17 +488,27 @@ int run_app() {
   };
   handlers.submit_links = [](const std::string& links, const std::string& password) {
     std::lock_guard<std::mutex> lock(g_web_mutex);
-    g_web_commands.push_back({WebCommandKind::SubmitLinks, links, password});
+    g_web_commands.push_back({WebCommandKind::SubmitLinks, links, password, 0});
+  };
+  handlers.set_password = [](int job_id, const std::string& password) {
+    std::lock_guard<std::mutex> lock(g_web_mutex);
+    g_web_commands.push_back({WebCommandKind::SetPassword, "", password, job_id});
   };
   handlers.key_set = [] { return g_key_set_snapshot.load(); };
-  handlers.queue_rows_html = [&queue] {
+  handlers.queue_rows_html = [&queue, &state] {
     std::string rows;
     for (const DownloadJob& job : queue.snapshot()) {
-      std::string state_text = job_state_name(job.state);
-      if (!job.error.empty()) state_text += " - " + job.error;
+      std::string state_cell = html_escape(job_state_name(job.state));
+      if (!job.error.empty()) state_cell += " - " + html_escape(job.error);
+      if (job.state == JobState::PasswordRequired) {
+        state_cell += "<form method=\"post\" action=\"/" + state.web_token +
+                      "/set-password\"><input type=\"hidden\" name=\"id\" value=\"" +
+                      std::to_string(job.id) +
+                      "\"><input name=\"password\" placeholder=\"password\">"
+                      "<button type=\"submit\">RETRY</button></form>";
+      }
       rows += "<tr><td>" + html_escape(job.display_name) + "</td><td class=\"state\">" +
-              html_escape(state_text) + "</td><td>" + std::to_string(job.total_bytes) +
-              "</td></tr>";
+              state_cell + "</td><td>" + std::to_string(job.total_bytes) + "</td></tr>";
     }
     return rows;
   };
@@ -535,6 +555,9 @@ int run_app() {
           config_save(state.config, config_path());
           g_key_set_snapshot = true;
           state.toast = "TorBox key saved";
+        } else if (command.kind == WebCommandKind::SetPassword) {
+          queue.set_password(command.job_id, command.password);
+          state.toast = "Password saved - retrying";
         } else {
           int count = 0;
           size_t pos = 0;

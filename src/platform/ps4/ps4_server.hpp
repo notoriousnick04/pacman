@@ -6,6 +6,7 @@
 struct WebSetupHandlers {
   std::function<void(const std::string& key)> set_key;
   std::function<void(const std::string& links, const std::string& password)> submit_links;
+  std::function<void(int job_id, const std::string& password)> set_password;
   std::function<bool()> key_set;
   std::function<std::string()> queue_rows_html;
 };

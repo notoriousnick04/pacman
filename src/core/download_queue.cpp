@@ -40,6 +40,7 @@ const char* job_state_name(JobState state) {
     case JobState::Queued: return "QUEUED";
     case JobState::Resolving: return "RESOLVING";
     case JobState::Downloading: return "DOWNLOADING";
+    case JobState::PasswordRequired: return "PASSWORD?";
     case JobState::Done: return "DONE";
     case JobState::Failed: return "FAILED";
   }
@@ -159,6 +160,18 @@ void DownloadQueue::update(int id, const std::function<void(DownloadJob&)>& fn) 
       fn(job);
       return;
     }
+  }
+}
+
+void DownloadQueue::set_password(int id, const std::string& password) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  for (DownloadJob& job : jobs_) {
+    if (job.id != id) continue;
+    job.password = password;
+    job.error.clear();
+    job.note.clear();
+    job.state = JobState::Queued;
+    return;
   }
 }
 

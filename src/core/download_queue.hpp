@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-enum class JobState { Queued, Resolving, Downloading, Done, Failed };
+enum class JobState { Queued, Resolving, Downloading, PasswordRequired, Done, Failed };
 const char* job_state_name(JobState state);
 
 struct DownloadJob {
@@ -56,6 +56,9 @@ class DownloadQueue {
   bool next_queued(DownloadJob& out);
 
   void update(int id, const std::function<void(DownloadJob&)>& fn);
+
+  // Stores the password and queues the job again.
+  void set_password(int id, const std::string& password);
 
   void cancel();
   bool cancelled() const;

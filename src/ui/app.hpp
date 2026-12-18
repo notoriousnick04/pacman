@@ -19,6 +19,8 @@ struct AppState {
   DownloadQueue* queue = nullptr;
   int download_index = 0;
   bool worker_running = false;
+  int pending_command = -1;   // command number awaiting a result
+  uint32_t pending_since = 0;
   std::string toast;
 };
 

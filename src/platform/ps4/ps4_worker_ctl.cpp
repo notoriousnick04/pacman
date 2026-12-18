@@ -132,13 +132,16 @@ bool worker_alive() {
   return alive;
 }
 
-bool send_worker_command(const WorkerCommand& cmd) {
+int send_worker_command(const WorkerCommand& cmd) {
   ensure_dirs();
   std::vector<std::string> names = list_names(kInbox);
   for (const std::string& name : list_names(kResults)) names.push_back(name);
   const int number = next_command_number(names);
-  return write_file(std::string(kInbox) + "/" + std::to_string(number) + ".cmd",
-                    worker_command_line(cmd));
+  if (!write_file(std::string(kInbox) + "/" + std::to_string(number) + ".cmd",
+                  worker_command_line(cmd))) {
+    return -1;
+  }
+  return number;
 }
 
 bool poll_worker_result(std::string& result) {

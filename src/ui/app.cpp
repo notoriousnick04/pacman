@@ -195,12 +195,20 @@ void handle_input(AppState& s, const InputState& in) {
           } else if (job.state == JobState::Done && is_package_filename(job.save_path)) {
             if (!s.worker_running) {
               s.toast = "Start the worker first (Options)";
-            } else if (send_worker_command({WorkerCommand::Kind::Install, job.save_path})) {
-              s.toast = "Install requested";
-              const int id = job.id;
-              s.queue->update(id, [](DownloadJob& j) { j.note = "install requested"; });
+            } else if (s.pending_command >= 0) {
+              s.toast = "Waiting for the worker to answer";
             } else {
-              s.toast = "Could not reach the worker";
+              const int number =
+                  send_worker_command({WorkerCommand::Kind::Install, job.save_path});
+              if (number > 0) {
+                s.pending_command = number;
+                s.pending_since = SDL_GetTicks();
+                s.toast = "Install requested";
+                const int id = job.id;
+                s.queue->update(id, [](DownloadJob& j) { j.note = "install requested"; });
+              } else {
+                s.toast = "Could not reach the worker";
+              }
             }
           }
         }
@@ -348,7 +356,10 @@ void draw_downloads(AppState& s) {
     if (selected) {
       const char* hint = nullptr;
       ImU32 hint_color = theme::kAccent;
-      if (job.state == JobState::Done && is_package_filename(job.save_path)) {
+      if (s.pending_command >= 0) {
+        hint = "WAITING FOR WORKER";
+        hint_color = theme::kDim;
+      } else if (job.state == JobState::Done && is_package_filename(job.save_path)) {
         hint = s.worker_running ? "X INSTALL" : "START WORKER TO INSTALL";
       } else if (job.state == JobState::Failed) {
         hint = "X RETRY";
@@ -690,6 +701,12 @@ int run_app() {
         std::string result;
         if (poll_worker_result(result)) {
           state.toast = result;
+          state.pending_command = -1;
+          dirty = true;
+        }
+        if (state.pending_command >= 0 && SDL_GetTicks() - state.pending_since > 20000) {
+          state.pending_command = -1;
+          state.toast = "The worker did not answer - restart it";
           dirty = true;
         }
       }

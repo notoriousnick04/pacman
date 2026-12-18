@@ -1,0 +1,2619 @@
+run_app: enter v0.0.1 build=8df1f4c
+SDL_Init ok
+window ok
+renderer ok: software flags=0x9
+imgui context ok
+font path: /app0/assets/fonts/pixel.ttf
+sdl2 backend ok
+soft renderer ok
+config loaded, key=0
+web: load net module = 0x00000000
+web: sceNetCtlInit = 0x00000000
+web: sceNetInit = 0x00000000
+web: bind failed on port 8080: 0x8041010D
+web: bind failed on port 8081: 0x8041010D
+web: bind failed on port 8082: 0x8041010D
+web: bind failed on port 9080: 0x8041010D
+web: bind failed on port 12800: 0x8041010D
+web: bind failed on port 50000: 0x8041010D
+web: kernel-assigned port 61521
+web: serving on port 61521
+worker: started
+first frame rendered
+alive: 1010 ms, 84 frames, screen=0
+raw: joy button=9
+input: up=0 down=0 left=0 right=0 confirm=0 back=0 menu=1
+screen: 1
+alive: 1009 ms, 85 frames, screen=1
+raw: joy button=0
+input: up=0 down=0 left=0 right=0 confirm=1 back=0 menu=0
+screen: 2
+alive: 1006 ms, 84 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1006 ms, 92 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+web: GET /
+alive: 1010 ms, 92 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1008 ms, 92 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+web: POST /auth
+web: GET /b86ad123/
+web: GET /b86ad123/pixel.ttf
+alive: 1009 ms, 92 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1007 ms, 92 frames, screen=2
+alive: 1008 ms, 92 frames, screen=2
+alive: 1008 ms, 92 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1001 ms, 91 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1007 ms, 92 frames, screen=2
+web: POST /b86ad123/submit-key
+web: GET /b86ad123/
+web: GET /b86ad123/pixel.ttf
+perf-detail: raster 41, upload 2, copy 0 ms (n=4; 2618 tris, 330622 px/frame)
+perf: 4 frames in 32621 ms, avg 96.8 ms/frame (ui 1.5, present 47.0)
+alive: 1008 ms, 84 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1006 ms, 83 frames, screen=2
+alive: 1001 ms, 91 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1008 ms, 92 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1001 ms, 91 frames, screen=2
+alive: 1007 ms, 92 frames, screen=2
+alive: 1001 ms, 91 frames, screen=2
+alive: 1008 ms, 92 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1007 ms, 92 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1007 ms, 92 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1008 ms, 92 frames, screen=2
+alive: 1001 ms, 91 frames, screen=2
+alive: 1008 ms, 92 frames, screen=2
+alive: 1006 ms, 92 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1010 ms, 92 frames, screen=2
+alive: 1007 ms, 92 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1000 ms, 91 frames, screen=2
+alive: 1009 ms, 92 frames, screen=2
+alive: 1008 ms, 92 frames, screen=2
+web: POST /b86ad123/submit-links
+web: GET /b86ad123/
+web: GET /b86ad123/pixel.ttf
+perf-detail: raster 46, upload 3, copy 0 ms (n=2; 4813 tris, 367635 px/frame)
+worker: job 1 file
+http: sceNetCtlInit 0x00000000
+http: sceNetInit 0x00000000
+http: sceNetPoolCreate 0x00000BB9
+perf: 2 frames in 44310 ms, avg 102.0 ms/frame (ui 2.0, present 49.0)
+http: ca bundle /app0/assets/cacert.pem (189475 bytes)
+http: 113 ca certs
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: TorBox item 2694533 created for https://akirabox.to/0rpmvLZDzRgZ/file
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1037 ms, 63 frames, screen=2
+worker: item 2694533 ready (state=cached finished=1 present=1 files=1)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: requestdl attempt 1 -> status=200 err= body={"success":true,"error":null,"detail":"Web download requested successfully.","data":"https://nexus-268.latm.tb-cdn.cx/dld/d5ee23bf-a22c-4dcb-85c2-b493d4a05d1a?t
+worker: file [SuperPSX]-Limbo-CUSA01664-USA-Game-(5.05+)-PS4.pkg/[SuperPSX]-Limbo-CUSA01664-USA-Game-(5.05+)-PS4.pkg -> /data/pkg/_SuperPSX_-Limbo-CUSA01664-USA-Game-_5.05__-PS4.pkg
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1017 ms, 53 frames, screen=2
+raw: joy button=1
+input: up=0 down=0 left=0 right=0 confirm=0 back=1 menu=0
+screen: 1
+alive: 1034 ms, 57 frames, screen=1
+raw: joy button=1
+input: up=0 down=0 left=0 right=0 confirm=0 back=1 menu=0
+screen: 0
+perf-detail: raster 42, upload 2, copy 0 ms (n=23; 3867 tris, 349640 px/frame)
+perf: 23 frames in 5022 ms, avg 96.0 ms/frame (ui 1.7, present 46.5)
+alive: 1017 ms, 55 frames, screen=0
+alive: 1017 ms, 61 frames, screen=0
+alive: 1018 ms, 61 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+raw: joy button=0
+input: up=0 down=0 left=0 right=0 confirm=1 back=0 menu=0
+alive: 1017 ms, 54 frames, screen=0
+raw: joy button=1
+input: up=0 down=0 left=0 right=0 confirm=0 back=1 menu=0
+perf-detail: raster 39, upload 2, copy 0 ms (n=23; 490 tris, 326635 px/frame)
+perf: 23 frames in 5221 ms, avg 97.4 ms/frame (ui 0.0, present 53.3)
+alive: 1017 ms, 53 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 39, upload 3, copy 0 ms (n=20; 490 tris, 326813 px/frame)
+perf: 20 frames in 5004 ms, avg 96.5 ms/frame (ui 0.0, present 52.5)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 39, upload 3, copy 0 ms (n=20; 490 tris, 326945 px/frame)
+perf: 20 frames in 5004 ms, avg 96.5 ms/frame (ui 0.0, present 52.5)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1018 ms, 62 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 39, upload 2, copy 0 ms (n=20; 492 tris, 327200 px/frame)
+perf: 20 frames in 5021 ms, avg 96.3 ms/frame (ui 0.0, present 52.3)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1017 ms, 62 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1018 ms, 62 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 39, upload 2, copy 0 ms (n=20; 492 tris, 327356 px/frame)
+perf: 20 frames in 5038 ms, avg 96.0 ms/frame (ui 0.0, present 51.9)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 39, upload 2, copy 0 ms (n=20; 492 tris, 327544 px/frame)
+perf: 20 frames in 5004 ms, avg 96.2 ms/frame (ui 0.0, present 52.2)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 39, upload 2, copy 0 ms (n=20; 492 tris, 327663 px/frame)
+perf: 20 frames in 5004 ms, avg 96.3 ms/frame (ui 0.0, present 52.3)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 39, upload 2, copy 0 ms (n=20; 492 tris, 327759 px/frame)
+perf: 20 frames in 5004 ms, avg 96.4 ms/frame (ui 0.0, present 52.5)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1018 ms, 61 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 38, upload 3, copy 0 ms (n=20; 492 tris, 327865 px/frame)
+perf: 20 frames in 5021 ms, avg 96.8 ms/frame (ui 0.0, present 53.1)
+alive: 1001 ms, 60 frames, screen=0
+raw: joy button=9
+input: up=0 down=0 left=0 right=0 confirm=0 back=0 menu=1
+screen: 1
+raw: joy button=0
+input: up=0 down=0 left=0 right=0 confirm=1 back=0 menu=0
+screen: 2
+alive: 1034 ms, 51 frames, screen=2
+alive: 1018 ms, 61 frames, screen=2
+alive: 1017 ms, 61 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+web: GET /
+perf-detail: raster 41, upload 3, copy 0 ms (n=22; 3579 tris, 336479 px/frame)
+perf: 22 frames in 5072 ms, avg 95.7 ms/frame (ui 1.5, present 47.4)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 3, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+perf: 20 frames in 5005 ms, avg 97.0 ms/frame (ui 2.0, present 44.8)
+web: POST /auth
+web: GET /b86ad123/
+web: GET /b86ad123/pixel.ttf
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 3, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+web: POST /b86ad123/submit-links
+web: GET /b86ad123/
+perf: 20 frames in 5005 ms, avg 97.0 ms/frame (ui 2.0, present 44.7)
+web: GET /b86ad123/pixel.ttf
+alive: 1018 ms, 51 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+raw: joy button=1
+input: up=0 down=0 left=0 right=0 confirm=0 back=1 menu=0
+screen: 1
+raw: joy button=1
+input: up=0 down=0 left=0 right=0 confirm=0 back=1 menu=0
+screen: 0
+alive: 1017 ms, 49 frames, screen=0
+alive: 1000 ms, 52 frames, screen=0
+alive: 1017 ms, 62 frames, screen=0
+perf-detail: raster 41, upload 2, copy 0 ms (n=24; 1984 tris, 343468 px/frame)
+perf: 24 frames in 5055 ms, avg 96.5 ms/frame (ui 0.8, present 49.1)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1018 ms, 61 frames, screen=0
+alive: 1018 ms, 61 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+perf-detail: raster 39, upload 2, copy 0 ms (n=20; 530 tris, 330361 px/frame)
+perf: 20 frames in 5038 ms, avg 97.3 ms/frame (ui 0.1, present 52.4)
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 530 tris, 330496 px/frame)
+perf: 20 frames in 5005 ms, avg 96.5 ms/frame (ui 0.0, present 51.5)
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 3, copy 0 ms (n=20; 530 tris, 330637 px/frame)
+perf: 20 frames in 5005 ms, avg 96.5 ms/frame (ui 0.0, present 51.5)
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1017 ms, 61 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 530 tris, 330797 px/frame)
+perf: 20 frames in 5022 ms, avg 96.7 ms/frame (ui 0.1, present 51.7)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+raw: joy button=9
+input: up=0 down=0 left=0 right=0 confirm=0 back=0 menu=1
+screen: 1
+alive: 1001 ms, 55 frames, screen=1
+raw: joy button=0
+input: up=0 down=0 left=0 right=0 confirm=1 back=0 menu=0
+screen: 2
+alive: 1010 ms, 61 frames, screen=2
+perf-detail: raster 39, upload 3, copy 0 ms (n=22; 1465 tris, 323718 px/frame)
+perf: 22 frames in 5121 ms, avg 95.0 ms/frame (ui 0.4, present 50.1)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1007 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 3, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+perf: 20 frames in 5022 ms, avg 97.1 ms/frame (ui 2.0, present 44.8)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 2, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+perf: 20 frames in 5005 ms, avg 96.7 ms/frame (ui 2.0, present 44.5)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 2, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+perf: 20 frames in 5005 ms, avg 96.7 ms/frame (ui 2.0, present 44.6)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1007 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 3, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+perf: 20 frames in 5021 ms, avg 97.0 ms/frame (ui 2.0, present 45.0)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 2, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+perf: 20 frames in 5004 ms, avg 96.8 ms/frame (ui 2.0, present 44.7)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 3, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+perf: 20 frames in 5004 ms, avg 96.8 ms/frame (ui 2.0, present 44.7)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 2, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+perf: 20 frames in 5004 ms, avg 96.8 ms/frame (ui 2.0, present 44.7)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 2, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+perf: 20 frames in 5004 ms, avg 96.8 ms/frame (ui 2.0, present 44.8)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+web: GET /
+web: GET /favicon.ico
+alive: 1001 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 3, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+perf: 20 frames in 5004 ms, avg 96.8 ms/frame (ui 2.0, present 44.6)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+web: POST /auth
+web: GET /b86ad123/
+web: GET /b86ad123/pixel.ttf
+web: GET /favicon.ico
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+perf-detail: raster 45, upload 3, copy 0 ms (n=20; 4764 tris, 357039 px/frame)
+perf: 20 frames in 5004 ms, avg 96.8 ms/frame (ui 2.0, present 44.8)
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+alive: 1001 ms, 60 frames, screen=2
+raw: joy button=1
+input: up=0 down=0 left=0 right=0 confirm=0 back=1 menu=0
+screen: 1
+perf-detail: raster 42, upload 2, copy 0 ms (n=21; 4138 tris, 342966 px/frame)
+perf: 21 frames in 5039 ms, avg 95.5 ms/frame (ui 1.8, present 45.9)
+alive: 1001 ms, 56 frames, screen=1
+raw: joy button=1
+input: up=0 down=0 left=0 right=0 confirm=0 back=1 menu=0
+screen: 0
+alive: 1002 ms, 54 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 38, upload 3, copy 0 ms (n=21; 509 tris, 321955 px/frame)
+perf: 21 frames in 5038 ms, avg 95.0 ms/frame (ui 0.1, present 51.6)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1006 ms, 61 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 39, upload 3, copy 0 ms (n=20; 530 tris, 332655 px/frame)
+perf: 20 frames in 5022 ms, avg 96.4 ms/frame (ui 0.0, present 51.6)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 39, upload 3, copy 0 ms (n=20; 530 tris, 332760 px/frame)
+perf: 20 frames in 5005 ms, avg 96.8 ms/frame (ui 0.1, present 52.0)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 39, upload 3, copy 0 ms (n=20; 530 tris, 332812 px/frame)
+perf: 20 frames in 5005 ms, avg 96.9 ms/frame (ui 0.0, present 52.1)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1007 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 530 tris, 332933 px/frame)
+perf: 20 frames in 5021 ms, avg 97.2 ms/frame (ui 0.0, present 52.4)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 3, copy 0 ms (n=20; 530 tris, 333013 px/frame)
+perf: 20 frames in 5005 ms, avg 97.0 ms/frame (ui 0.1, present 52.0)
+alive: 1001 ms, 60 frames, screen=0
+web: POST /b86ad123/submit-links
+web: GET /b86ad123/
+web: GET /b86ad123/pixel.ttf
+web: GET /favicon.ico
+alive: 1007 ms, 52 frames, screen=0
+alive: 1006 ms, 60 frames, screen=0
+web: GET /favicon.ico
+alive: 1007 ms, 60 frames, screen=0
+alive: 1017 ms, 53 frames, screen=0
+perf-detail: raster 41, upload 2, copy 0 ms (n=22; 637 tris, 349085 px/frame)
+perf: 22 frames in 5072 ms, avg 98.2 ms/frame (ui 0.3, present 51.5)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 584 tris, 337013 px/frame)
+perf: 20 frames in 5005 ms, avg 96.8 ms/frame (ui 0.1, present 51.1)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 584 tris, 337095 px/frame)
+perf: 20 frames in 5005 ms, avg 96.7 ms/frame (ui 0.1, present 51.0)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 585 tris, 337271 px/frame)
+perf: 20 frames in 5005 ms, avg 96.5 ms/frame (ui 0.1, present 50.6)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 337403 px/frame)
+perf: 20 frames in 5005 ms, avg 96.5 ms/frame (ui 0.1, present 50.8)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 337506 px/frame)
+perf: 20 frames in 5005 ms, avg 96.5 ms/frame (ui 0.1, present 51.0)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 337612 px/frame)
+perf: 20 frames in 5005 ms, avg 96.5 ms/frame (ui 0.0, present 50.6)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 337745 px/frame)
+perf: 20 frames in 5005 ms, avg 96.5 ms/frame (ui 0.1, present 50.8)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1018 ms, 61 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 337766 px/frame)
+perf: 20 frames in 5020 ms, avg 96.8 ms/frame (ui 0.1, present 51.0)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1017 ms, 61 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 337803 px/frame)
+perf: 20 frames in 5022 ms, avg 96.8 ms/frame (ui 0.1, present 51.1)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 337946 px/frame)
+perf: 20 frames in 5005 ms, avg 96.5 ms/frame (ui 0.0, present 50.7)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 41, upload 2, copy 0 ms (n=20; 586 tris, 338108 px/frame)
+perf: 20 frames in 5005 ms, avg 96.5 ms/frame (ui 0.2, present 50.5)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1018 ms, 61 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 338237 px/frame)
+perf: 20 frames in 5021 ms, avg 96.8 ms/frame (ui 0.1, present 51.0)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 338352 px/frame)
+perf: 20 frames in 5004 ms, avg 96.5 ms/frame (ui 0.2, present 51.1)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 338450 px/frame)
+perf: 20 frames in 5004 ms, avg 96.5 ms/frame (ui 0.1, present 51.0)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 338521 px/frame)
+perf: 20 frames in 5004 ms, avg 96.5 ms/frame (ui 0.1, present 51.1)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 338642 px/frame)
+perf: 20 frames in 5004 ms, avg 96.5 ms/frame (ui 0.1, present 51.0)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 338732 px/frame)
+perf: 20 frames in 5005 ms, avg 96.7 ms/frame (ui 0.1, present 51.1)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 338815 px/frame)
+perf: 20 frames in 5005 ms, avg 96.9 ms/frame (ui 0.1, present 51.1)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1034 ms, 62 frames, screen=0
+alive: 1018 ms, 61 frames, screen=0
+alive: 1017 ms, 61 frames, screen=0
+alive: 1017 ms, 61 frames, screen=0
+perf-detail: raster 41, upload 2, copy 0 ms (n=20; 586 tris, 338958 px/frame)
+perf: 20 frames in 5105 ms, avg 98.6 ms/frame (ui 0.1, present 52.5)
+alive: 1018 ms, 61 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 3, copy 0 ms (n=20; 586 tris, 339096 px/frame)
+perf: 20 frames in 5004 ms, avg 96.8 ms/frame (ui 0.1, present 50.9)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 586 tris, 339212 px/frame)
+perf: 20 frames in 5005 ms, avg 96.8 ms/frame (ui 0.2, present 51.0)
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+worker: job 2 file
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 60 frames, screen=0
+worker: TorBox item 2694772 created for https://akirabox.to/qLQ36xOYG19j/file
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 60 frames, screen=0
+worker: item 2694772 ready (state=completed finished=1 present=1 files=1)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 40, upload 2, copy 0 ms (n=20; 585 tris, 336908 px/frame)
+perf: 20 frames in 5005 ms, avg 96.8 ms/frame (ui 0.1, present 51.4)
+alive: 1001 ms, 60 frames, screen=0
+worker: requestdl attempt 1 -> status=200 err= body={"success":true,"error":null,"detail":"Web download requested successfully.","data":"https://nexus-242.latm.tb-cdn.cx/dld/ef974a16-9195-4672-9519-85e37634d69d?t
+worker: file [SuperPSX]-Limbo-CUSA01664-USA-Update-v1.01-(5.05+)-PS4.pkg/[SuperPSX]-Limbo-CUSA01664-USA-Update-v1.01-(5.05+)-PS4.pkg -> /data/pkg/_SuperPSX_-Limbo-CUSA01664-USA-Update-v1.01-_5.05__-PS4.pkg
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1001 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+perf-detail: raster 41, upload 2, copy 0 ms (n=20; 704 tris, 343819 px/frame)
+perf: 20 frames in 5005 ms, avg 96.8 ms/frame (ui 0.4, present 50.0)
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+perf-detail: raster 42, upload 3, copy 0 ms (n=20; 718 tris, 346728 px/frame)
+perf: 20 frames in 5005 ms, avg 96.8 ms/frame (ui 0.6, present 49.7)
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+perf-detail: raster 42, upload 3, copy 0 ms (n=20; 719 tris, 348803 px/frame)
+perf: 20 frames in 5005 ms, avg 96.8 ms/frame (ui 0.8, present 49.5)
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+perf-detail: raster 42, upload 3, copy 0 ms (n=20; 720 tris, 349821 px/frame)
+perf: 20 frames in 5005 ms, avg 96.8 ms/frame (ui 0.7, present 49.4)
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+worker: job 3 download.bin
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1000 ms, 60 frames, screen=0
+perf-detail: raster 42, upload 2, copy 0 ms (n=20; 716 tris, 348570 px/frame)
+perf: 20 frames in 5005 ms, avg 96.8 ms/frame (ui 0.6, present 49.6)
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+perf-detail: raster 41, upload 2, copy 0 ms (n=20; 704 tris, 343241 px/frame)
+perf: 20 frames in 5005 ms, avg 96.8 ms/frame (ui 0.3, present 50.6)
+alive: 1000 ms, 60 frames, screen=0
+alive: 1000 ms, 60 frames, screen=0
+worker: job 3 failed: TorBox: HTTP 500
+alive: 1005 ms, 76 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1002 ms, 91 frames, screen=0
+alive: 1002 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+run_app: enter v0.0.1 build=5f98265
+SDL_Init ok
+window ok
+renderer ok: software flags=0x9
+imgui context ok
+font path: /app0/assets/fonts/pixel.ttf
+sdl2 backend ok
+soft renderer ok
+config loaded, key=1
+web: load net module = 0x00000000
+web: sceNetCtlInit = 0x00000000
+web: sceNetInit = 0x00000000
+web: bind failed on port 8080: 0x8041010D
+web: bind failed on port 8081: 0x8041010D
+web: bind failed on port 8082: 0x8041010D
+web: bind failed on port 9080: 0x8041010D
+web: bind failed on port 12800: 0x8041010D
+web: bind failed on port 50000: 0x8041010D
+web: kernel-assigned port 62195
+web: serving on port 62195
+worker: started
+first frame rendered
+alive: 1008 ms, 83 frames, screen=0
+alive: 1006 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+web: GET /
+alive: 1010 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1007 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+web: POST /auth
+web: GET /7b807d4d/
+web: GET /7b807d4d/pixel.ttf
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1005 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1007 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1007 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1007 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+web: GET /
+alive: 1008 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+web: POST /auth
+web: GET /7b807d4d/
+web: GET /7b807d4d/pixel.ttf
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1002 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1011 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1007 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+run_app: enter v0.0.1 build=f936049
+SDL_Init ok
+window ok
+renderer ok: software flags=0x9
+imgui context ok
+font path: /app0/assets/fonts/pixel.ttf
+sdl2 backend ok
+soft renderer ok
+config loaded, key=1
+web: load net module = 0x00000000
+web: sceNetCtlInit = 0x00000000
+web: sceNetInit = 0x00000000
+web: bind failed on port 8080: 0x8041010D
+web: bind failed on port 8081: 0x8041010D
+web: bind failed on port 8082: 0x8041010D
+web: bind failed on port 9080: 0x8041010D
+web: bind failed on port 12800: 0x8041010D
+web: bind failed on port 50000: 0x8041010D
+web: kernel-assigned port 57618
+web: serving on port 57618
+worker: started
+first frame rendered
+alive: 1001 ms, 81 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+web: GET /
+alive: 1008 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+web: POST /auth
+web: GET /f37216ce/
+web: GET /f37216ce/pixel.ttf
+alive: 1007 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1006 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1006 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1007 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1007 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+web: POST /f37216ce/submit-links
+alive: 1010 ms, 92 frames, screen=0
+web: GET /f37216ce/
+web: GET /f37216ce/pixel.ttf
+worker: job 1 download.bin
+http: sceNetCtlInit 0x00000000
+http: sceNetInit 0x00000000
+http: sceNetPoolCreate 0x00000BB9
+perf-detail: raster 49, upload 3, copy 0 ms (n=2; 5105 tris, 394194 px/frame)
+http: ca bundle /app0/assets/cacert.pem (189475 bytes)
+http: 113 ca certs
+perf: 2 frames in 81586 ms, avg 115.5 ms/frame (ui 1.5, present 54.5)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1009 ms, 48 frames, screen=0
+alive: 1007 ms, 56 frames, screen=0
+alive: 1096 ms, 56 frames, screen=0
+worker: job 1 failed: TorBox: HTTP 500
+alive: 1002 ms, 67 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1002 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+web: POST /f37216ce/submit-links
+web: GET /f37216ce/
+web: GET /f37216ce/pixel.ttf
+perf-detail: raster 49, upload 2, copy 0 ms (n=17; 5094 tris, 395167 px/frame)
+perf: 17 frames in 20171 ms, avg 106.2 ms/frame (ui 1.1, present 50.7)
+worker: job 2 download.bin
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1010 ms, 48 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1001 ms, 51 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+perf-detail: raster 49, upload 2, copy 0 ms (n=22; 5149 tris, 395174 px/frame)
+perf: 22 frames in 5172 ms, avg 106.1 ms/frame (ui 1.1, present 50.9)
+alive: 1017 ms, 57 frames, screen=0
+worker: TorBox item 2704630 created for https://1fichier.com/?iwvye3wlr1pinyvzk946&af=4186346
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 58 frames, screen=0
+worker: item 2704630 not ready yet (state=downloading)
+worker: waiting for TorBox to prepare item 2704630
+alive: 1001 ms, 59 frames, screen=0
+alive: 1019 ms, 57 frames, screen=0
+alive: 1001 ms, 59 frames, screen=0
+perf-detail: raster 48, upload 3, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5070 ms, avg 104.4 ms/frame (ui 1.0, present 50.4)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1001 ms, 59 frames, screen=0
+alive: 1018 ms, 61 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+perf-detail: raster 48, upload 2, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5054 ms, avg 104.2 ms/frame (ui 1.0, present 50.2)
+alive: 1000 ms, 56 frames, screen=0
+alive: 1017 ms, 59 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 2, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5038 ms, avg 106.9 ms/frame (ui 1.1, present 52.7)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 3, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.0, present 53.1)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 3, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.0, present 53.0)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1000 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 2, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.0, present 53.0)
+alive: 1000 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1000 ms, 56 frames, screen=0
+web: GET /
+alive: 1000 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 3, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5005 ms, avg 106.5 ms/frame (ui 1.0, present 52.5)
+alive: 1017 ms, 58 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1018 ms, 60 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+web: POST /auth
+web: GET /f37216ce/
+web: GET /f37216ce/pixel.ttf
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 3, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5038 ms, avg 106.2 ms/frame (ui 1.0, present 52.2)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 2, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.0, present 53.2)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 3, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.0, present 53.2)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 2, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.0, present 53.2)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 48, upload 3, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.0, present 53.1)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 3, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.0, present 53.2)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 2, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.0, present 53.2)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 48, upload 2, copy 0 ms (n=20; 5096 tris, 383629 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.0, present 53.0)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+web: POST /f37216ce/submit-links
+web: GET /f37216ce/
+web: GET /f37216ce/pixel.ttf
+alive: 1016 ms, 49 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1035 ms, 58 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 50, upload 3, copy 0 ms (n=21; 5214 tris, 402192 px/frame)
+perf: 21 frames in 5055 ms, avg 107.3 ms/frame (ui 1.1, present 50.9)
+alive: 1017 ms, 49 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 49, upload 2, copy 0 ms (n=21; 5190 tris, 392424 px/frame)
+perf: 21 frames in 5055 ms, avg 107.7 ms/frame (ui 1.0, present 51.8)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 50, upload 2, copy 0 ms (n=20; 5190 tris, 392424 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.0, present 51.2)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 50, upload 2, copy 0 ms (n=20; 5190 tris, 392424 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.0, present 51.1)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1000 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+perf-detail: raster 50, upload 2, copy 0 ms (n=20; 5190 tris, 392424 px/frame)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf: 20 frames in 5005 ms, avg 107.1 ms/frame (ui 0.9, present 51.1)
+alive: 1000 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 50, upload 2, copy 0 ms (n=20; 5190 tris, 392424 px/frame)
+perf: 20 frames in 5021 ms, avg 107.6 ms/frame (ui 1.1, present 51.5)
+alive: 1034 ms, 58 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1018 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+perf-detail: raster 50, upload 2, copy 0 ms (n=20; 5190 tris, 392424 px/frame)
+perf: 20 frames in 5105 ms, avg 108.9 ms/frame (ui 1.0, present 53.0)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+web: POST /f37216ce/submit-links
+web: GET /f37216ce/
+web: GET /f37216ce/pixel.ttf
+alive: 1017 ms, 47 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 2, copy 0 ms (n=21; 5341 tris, 413321 px/frame)
+perf: 21 frames in 5071 ms, avg 109.0 ms/frame (ui 1.1, present 50.7)
+alive: 1018 ms, 49 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=21; 5336 tris, 404990 px/frame)
+perf: 21 frames in 5055 ms, avg 107.8 ms/frame (ui 1.0, present 50.4)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5005 ms, avg 107.5 ms/frame (ui 1.0, present 50.0)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+raw: joy button=14
+raw: hat=4
+input: up=0 down=1 left=0 right=0 confirm=0 back=0 menu=0
+raw: hat=0
+alive: 1001 ms, 48 frames, screen=0
+raw: joy button=14
+raw: hat=4
+input: up=0 down=1 left=0 right=0 confirm=0 back=0 menu=0
+raw: hat=0
+raw: joy button=13
+raw: hat=1
+input: up=1 down=0 left=0 right=0 confirm=0 back=0 menu=0
+raw: joy button=16
+raw: hat=3
+input: up=1 down=0 left=0 right=1 confirm=0 back=0 menu=0
+raw: joy button=14
+raw: hat=6
+input: up=0 down=1 left=0 right=1 confirm=0 back=0 menu=0
+raw: hat=0
+raw: joy button=15
+raw: hat=8
+input: up=0 down=0 left=1 right=0 confirm=0 back=0 menu=0
+raw: joy button=0
+raw: joy button=13
+raw: hat=9
+input: up=1 down=0 left=1 right=0 confirm=1 back=0 menu=0
+raw: hat=0
+alive: 1006 ms, 18 frames, screen=0
+raw: joy button=1
+input: up=0 down=0 left=0 right=0 confirm=0 back=1 menu=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=26; 5336 tris, 404990 px/frame)
+perf: 26 frames in 5022 ms, avg 108.4 ms/frame (ui 1.2, present 50.7)
+raw: joy button=13
+raw: hat=1
+input: up=1 down=0 left=0 right=0 confirm=0 back=0 menu=0
+raw: joy button=15
+raw: hat=9
+input: up=1 down=0 left=1 right=0 confirm=0 back=0 menu=0
+raw: hat=1
+input: up=1 down=0 left=0 right=0 confirm=0 back=0 menu=0
+raw: joy button=16
+raw: hat=2
+input: up=0 down=0 left=0 right=1 confirm=0 back=0 menu=0
+alive: 1079 ms, 36 frames, screen=0
+raw: joy button=13
+raw: hat=1
+input: up=1 down=0 left=0 right=0 confirm=0 back=0 menu=0
+raw: joy button=15
+raw: hat=8
+input: up=0 down=0 left=1 right=0 confirm=0 back=0 menu=0
+raw: hat=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1004 ms, 45 frames, screen=0
+alive: 1007 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 51, upload 2, copy 0 ms (n=24; 5336 tris, 404990 px/frame)
+perf: 24 frames in 5223 ms, avg 109.5 ms/frame (ui 1.2, present 51.8)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5005 ms, avg 107.7 ms/frame (ui 1.0, present 50.1)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5004 ms, avg 107.5 ms/frame (ui 1.0, present 49.8)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1007 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5021 ms, avg 107.7 ms/frame (ui 1.1, present 50.1)
+alive: 1006 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5022 ms, avg 107.8 ms/frame (ui 1.0, present 50.6)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5005 ms, avg 107.3 ms/frame (ui 1.0, present 49.9)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.0, present 49.8)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.0, present 49.8)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.0, present 49.8)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.0, present 49.8)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1007 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5021 ms, avg 107.5 ms/frame (ui 1.0, present 50.2)
+alive: 1006 ms, 56 frames, screen=0
+alive: 1007 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5039 ms, avg 107.8 ms/frame (ui 1.0, present 50.4)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1007 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1006 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5037 ms, avg 107.7 ms/frame (ui 1.0, present 50.3)
+alive: 1007 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1002 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5022 ms, avg 107.5 ms/frame (ui 1.0, present 50.3)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1007 ms, 56 frames, screen=0
+alive: 1006 ms, 56 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5088 ms, avg 108.7 ms/frame (ui 1.1, present 51.4)
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5088 ms, avg 108.6 ms/frame (ui 1.0, present 51.2)
+alive: 1018 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1018 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5088 ms, avg 108.5 ms/frame (ui 1.0, present 51.1)
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5038 ms, avg 108.0 ms/frame (ui 1.0, present 50.4)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 51, upload 2, copy 0 ms (n=20; 5336 tris, 404990 px/frame)
+perf: 20 frames in 5005 ms, avg 107.3 ms/frame (ui 1.0, present 49.6)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+web: POST /f37216ce/submit-links
+web: GET /f37216ce/
+web: GET /f37216ce/pixel.ttf
+alive: 1017 ms, 48 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=22; 5430 tris, 420089 px/frame)
+perf: 22 frames in 5055 ms, avg 108.3 ms/frame (ui 1.1, present 49.2)
+alive: 1017 ms, 48 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 3, copy 0 ms (n=20; 5390 tris, 408769 px/frame)
+perf: 20 frames in 5055 ms, avg 108.1 ms/frame (ui 1.0, present 50.1)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+web: POST /f37216ce/submit-links
+web: GET /f37216ce/
+web: GET /f37216ce/pixel.ttf
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 3, copy 0 ms (n=20; 5412 tris, 412514 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.1, present 48.6)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5488 tris, 422084 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.1, present 47.0)
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+web: POST /f37216ce/submit-links
+web: GET /f37216ce/
+web: GET /f37216ce/pixel.ttf
+perf-detail: raster 53, upload 2, copy 0 ms (n=21; 5453 tris, 414566 px/frame)
+perf: 21 frames in 5022 ms, avg 108.0 ms/frame (ui 1.1, present 48.8)
+alive: 1016 ms, 45 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+alive: 1018 ms, 47 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=21; 5495 tris, 423648 px/frame)
+perf: 21 frames in 5038 ms, avg 109.3 ms/frame (ui 1.8, present 49.2)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.6, present 48.2)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1000 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.7, present 48.2)
+alive: 1000 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 52, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5038 ms, avg 107.7 ms/frame (ui 1.9, present 48.8)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.8, present 48.3)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: item 2704630 not ready yet (state=downloading)
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.8, present 48.3)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.4 ms/frame (ui 1.6, present 48.2)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5022 ms, avg 107.8 ms/frame (ui 1.8, present 48.5)
+alive: 1034 ms, 58 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5021 ms, avg 107.5 ms/frame (ui 1.9, present 48.5)
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5054 ms, avg 108.0 ms/frame (ui 1.7, present 49.1)
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5054 ms, avg 107.8 ms/frame (ui 1.6, present 49.0)
+alive: 1018 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 52, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5055 ms, avg 108.0 ms/frame (ui 1.7, present 49.1)
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5054 ms, avg 108.1 ms/frame (ui 1.9, present 49.0)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+perf-detail: raster 52, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5071 ms, avg 108.3 ms/frame (ui 1.8, present 49.4)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5088 ms, avg 108.5 ms/frame (ui 1.8, present 49.5)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 52, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5038 ms, avg 107.7 ms/frame (ui 1.7, present 48.9)
+alive: 1017 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5038 ms, avg 108.0 ms/frame (ui 1.8, present 48.9)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.5 ms/frame (ui 1.8, present 48.2)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.5 ms/frame (ui 1.7, present 48.3)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5038 ms, avg 108.0 ms/frame (ui 1.9, present 48.8)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5088 ms, avg 108.6 ms/frame (ui 1.7, present 49.6)
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1019 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 52, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5088 ms, avg 108.5 ms/frame (ui 1.6, present 49.7)
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5039 ms, avg 108.0 ms/frame (ui 1.8, present 48.8)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1035 ms, 58 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5038 ms, avg 107.5 ms/frame (ui 1.7, present 48.5)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5038 ms, avg 107.7 ms/frame (ui 1.8, present 48.6)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.6, present 48.2)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.6, present 48.3)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.9, present 48.2)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.7, present 48.2)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.6, present 48.2)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.8, present 48.1)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.8, present 48.0)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.6, present 48.0)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.6, present 48.0)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1000 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.8, present 48.0)
+alive: 1000 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1000 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5021 ms, avg 107.0 ms/frame (ui 1.7, present 48.1)
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5021 ms, avg 107.5 ms/frame (ui 1.7, present 48.5)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.6, present 48.3)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.8, present 48.5)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.6, present 48.5)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 52, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.6, present 48.5)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.6, present 48.0)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.7, present 48.0)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.6, present 48.0)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.0 ms/frame (ui 1.8, present 48.0)
+alive: 1000 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1000 ms, 56 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5038 ms, avg 107.8 ms/frame (ui 1.8, present 48.7)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1034 ms, 58 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5055 ms, avg 108.2 ms/frame (ui 1.9, present 49.1)
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5089 ms, avg 108.6 ms/frame (ui 1.8, present 49.8)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5072 ms, avg 108.3 ms/frame (ui 1.6, present 49.4)
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1000 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5038 ms, avg 107.8 ms/frame (ui 1.7, present 48.8)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1000 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1000 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.9, present 48.3)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.7, present 48.2)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5005 ms, avg 107.2 ms/frame (ui 1.6, present 48.3)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5004 ms, avg 107.0 ms/frame (ui 1.9, present 48.0)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf-detail: raster 52, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5055 ms, avg 108.0 ms/frame (ui 1.9, present 49.1)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5054 ms, avg 107.9 ms/frame (ui 1.6, present 49.0)
+alive: 1001 ms, 56 frames, screen=0
+alive: 1018 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 52, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5055 ms, avg 108.0 ms/frame (ui 1.7, present 49.1)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+perf-detail: raster 52, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5038 ms, avg 107.8 ms/frame (ui 1.6, present 48.9)
+alive: 1017 ms, 57 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5022 ms, avg 107.8 ms/frame (ui 1.9, present 48.5)
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+alive: 1001 ms, 56 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 56 frames, screen=0
+perf-detail: raster 53, upload 3, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5021 ms, avg 107.5 ms/frame (ui 1.9, present 48.2)
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: item 2704630 not ready yet (state=downloading)
+alive: 1018 ms, 57 frames, screen=0
+alive: 1017 ms, 57 frames, screen=0
+perf-detail: raster 53, upload 2, copy 0 ms (n=20; 5444 tris, 412548 px/frame)
+perf: 20 frames in 5089 ms, avg 108.5 ms/frame (ui 1.8, present 49.6)
+alive: 1017 ms, 57 frames, screen=0
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1018 ms, 57 frames, screen=0
+run_app: enter v0.0.1 build=2ed1bc0
+SDL_Init ok
+window ok
+renderer ok: software flags=0x9
+imgui context ok
+font path: /app0/assets/fonts/pixel.ttf
+sdl2 backend ok
+soft renderer ok
+config loaded, key=1
+web: load net module = 0x00000000
+web: sceNetCtlInit = 0x00000000
+web: sceNetInit = 0x00000000
+web: bind failed on port 8080: 0x8041010D
+web: bind failed on port 8081: 0x8041010D
+web: bind failed on port 8082: 0x8041010D
+web: bind failed on port 9080: 0x8041010D
+web: bind failed on port 12800: 0x8041010D
+web: bind failed on port 50000: 0x8041010D
+web: kernel-assigned port 54331
+web: serving on port 54331
+worker: started
+first frame rendered
+alive: 1003 ms, 82 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+web: GET /
+alive: 1000 ms, 91 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+web: POST /auth
+web: GET /ade41c4d/
+web: GET /ade41c4d/pixel.ttf
+alive: 1008 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1007 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1007 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1008 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1007 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1006 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1009 ms, 92 frames, screen=0
+alive: 1001 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+alive: 1000 ms, 91 frames, screen=0
+alive: 1010 ms, 92 frames, screen=0
+web: POST /ade41c4d/submit-links
+worker: job 1 file
+http: sceNetCtlInit 0x00000000
+http: sceNetInit 0x00000000
+http: sceNetPoolCreate 0x00000BB9
+http: ca bundle /app0/assets/cacert.pem (189475 bytes)
+perf-detail: raster 49, upload 2, copy 0 ms (n=2; 4867 tris, 392379 px/frame)
+web: GET /ade41c4d/
+http: 113 ca certs
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+perf: 2 frames in 59925 ms, avg 108.0 ms/frame (ui 1.5, present 47.5)
+web: GET /ade41c4d/pixel.ttf
+alive: 1001 ms, 67 frames, screen=0
+worker: TorBox item 2694533 created for https://akirabox.to/0rpmvLZDzRgZ/file
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+worker: item 2694533 ready (state=cached finished=1 present=1 files=1)
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1001 ms, 55 frames, screen=0
+worker: requestdl attempt 1 -> status=200 err= body={"success":true,"error":null,"detail":"Web download requested successfully.","data":"https://nexus-268.latm.tb-cdn.cx/dld/d5ee23bf-a22c-4dcb-85c2-b493d4a05d1a?t
+worker: file [SuperPSX]-Limbo-CUSA01664-USA-Game-(5.05+)-PS4.pkg/[SuperPSX]-Limbo-CUSA01664-USA-Game-(5.05+)-PS4.pkg -> /data/pkg/_SuperPSX_-Limbo-CUSA01664-USA-Game-_5.05__-PS4.pkg
+http: recv timeout 0x00000000
+http: header max size 0x00000000
+http: auto redirect 0x00000000
+alive: 1007 ms, 56 frames, screen=0

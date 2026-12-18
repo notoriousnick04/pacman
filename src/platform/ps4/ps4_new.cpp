@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <new>
 #include <pthread.h>
 
@@ -32,6 +33,15 @@ struct Header {
 
 pthread_mutex_t g_heap_mutex = PTHREAD_MUTEX_INITIALIZER;
 Header* g_heap_head = nullptr;
+
+// Freed blocks are poisoned and kept for a while: a use-after-free then
+// reads 0xDD bytes instead of live data, and a double free is detectable.
+constexpr int kQuarantineSlots = 4096;
+constexpr std::size_t kQuarantineBytes = 32 * 1024 * 1024;
+Header* g_quarantine[kQuarantineSlots];
+int g_quarantine_count = 0;
+std::size_t g_quarantine_bytes = 0;
+constexpr uint64_t kFreedCanary = ~kCanary;
 
 void heap_link(Header* header) {
   pthread_mutex_lock(&g_heap_mutex);
@@ -82,6 +92,12 @@ void operator delete(void* p) noexcept {
   if (!p) return;
   char* raw = static_cast<char*>(p) - sizeof(Header);
   Header* header = reinterpret_cast<Header*>(raw);
+
+  if (header->canary == kFreedCanary) {
+    app_log("DOUBLE FREE size=%zu freed_in=%s", header->size, g_alloc_phase);
+    return;
+  }
+
   heap_unlink(header);
   const uint64_t back = *reinterpret_cast<uint64_t*>(static_cast<char*>(p) + header->size);
   if (header->canary != kCanary || back != kCanary) {
@@ -89,7 +105,22 @@ void operator delete(void* p) noexcept {
             header->size, header->canary != kCanary ? 1 : 0, back != kCanary ? 1 : 0,
             header->phase, g_alloc_phase);
   }
-  __real_free(raw);
+
+  header->canary = kFreedCanary;
+  std::memset(p, 0xDD, header->size);
+
+  void* to_free = nullptr;
+  pthread_mutex_lock(&g_heap_mutex);
+  g_quarantine_bytes += header->size;
+  g_quarantine[g_quarantine_count++] = header;
+  if (g_quarantine_bytes > kQuarantineBytes || g_quarantine_count == kQuarantineSlots) {
+    to_free = g_quarantine[0];
+    g_quarantine_bytes -= reinterpret_cast<Header*>(to_free)->size;
+    for (int i = 1; i < g_quarantine_count; ++i) g_quarantine[i - 1] = g_quarantine[i];
+    --g_quarantine_count;
+  }
+  pthread_mutex_unlock(&g_heap_mutex);
+  if (to_free) __real_free(to_free);
 }
 
 void operator delete[](void* p) noexcept { operator delete(p); }

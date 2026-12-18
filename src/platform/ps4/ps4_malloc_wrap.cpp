@@ -33,6 +33,41 @@ Entry g_entries[kSlots];
 pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 bool g_full_logged = false;
 
+// Freed blocks stay poisoned in quarantine so use-after-free is visible
+// (0xDD pattern) and double frees are caught.
+constexpr int kQuarantineSlots = 4096;
+constexpr std::size_t kQuarantineBytes = 32 * 1024 * 1024;
+struct Quarantined { void* base; std::size_t size; };
+Quarantined g_quarantine[kQuarantineSlots];
+int g_quarantine_count = 0;
+std::size_t g_quarantine_bytes = 0;
+
+// Returns a base to really free when the quarantine overflows.
+void* quarantine_push(void* base, std::size_t size) {
+  void* evict = nullptr;
+  pthread_mutex_lock(&g_lock);
+  g_quarantine_bytes += size;
+  g_quarantine[g_quarantine_count++] = {base, size};
+  if (g_quarantine_bytes > kQuarantineBytes || g_quarantine_count == kQuarantineSlots) {
+    evict = g_quarantine[0].base;
+    g_quarantine_bytes -= g_quarantine[0].size;
+    for (int i = 1; i < g_quarantine_count; ++i) g_quarantine[i - 1] = g_quarantine[i];
+    --g_quarantine_count;
+  }
+  pthread_mutex_unlock(&g_lock);
+  return evict;
+}
+
+bool quarantine_contains(void* p) {
+  bool found = false;
+  pthread_mutex_lock(&g_lock);
+  for (int i = 0; i < g_quarantine_count; ++i) {
+    if (g_quarantine[i].base == p) { found = true; break; }
+  }
+  pthread_mutex_unlock(&g_lock);
+  return found;
+}
+
 std::size_t slot_for(void* p) {
   return (reinterpret_cast<uintptr_t>(p) >> 4) & (kSlots - 1);
 }
@@ -106,6 +141,10 @@ extern "C" void __wrap_free(void* p) {
   void* base = nullptr;
   std::size_t size = 0;
   if (!untrack(p, base, size)) {
+    if (quarantine_contains(p)) {
+      app_log("MALLOC DOUBLE FREE");
+      return;
+    }
     // Not from our wrapper (libc-internal allocation, aligned new, ...).
     __real_free(p);
     return;
@@ -116,7 +155,8 @@ extern "C" void __wrap_free(void* p) {
     app_log("MALLOC OVERFLOW size=%zu front_bad=%d back_bad=%d", size,
             front != kMagic ? 1 : 0, back != kMagic ? 1 : 0);
   }
-  __real_free(base);
+  std::memset(p, 0xDD, size);
+  if (void* evict = quarantine_push(base, size)) __real_free(evict);
 }
 
 extern "C" void* __wrap_realloc(void* p, std::size_t size) {

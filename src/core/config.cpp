@@ -21,6 +21,11 @@ void read_bool(cJSON* root, const char* key, bool& out) {
   if (cJSON_IsBool(v)) out = cJSON_IsTrue(v) != 0;
 }
 
+void read_int(cJSON* root, const char* key, int& out) {
+  cJSON* v = cJSON_GetObjectItemCaseSensitive(root, key);
+  if (cJSON_IsNumber(v)) out = v->valueint;
+}
+
 void read_string(cJSON* root, const char* key, std::string& out) {
   cJSON* v = cJSON_GetObjectItemCaseSensitive(root, key);
   if (cJSON_IsString(v) && v->valuestring) out = v->valuestring;
@@ -45,6 +50,8 @@ Config config_load(const std::string& path) {
   read_bool(root, "insecureTls", cfg.insecureTls);
   read_bool(root, "singleConnection", cfg.singleConnection);
   read_bool(root, "freezeUiWhileDownloading", cfg.freezeUiWhileDownloading);
+  read_int(root, "parallelConnections", cfg.parallelConnections);
+  read_bool(root, "serializeHttpSetup", cfg.serializeHttpSetup);
 
   cJSON_Delete(root);
   return cfg;
@@ -60,6 +67,8 @@ bool config_save(const Config& cfg, const std::string& path) {
   cJSON_AddBoolToObject(root, "insecureTls", cfg.insecureTls);
   cJSON_AddBoolToObject(root, "singleConnection", cfg.singleConnection);
   cJSON_AddBoolToObject(root, "freezeUiWhileDownloading", cfg.freezeUiWhileDownloading);
+  cJSON_AddNumberToObject(root, "parallelConnections", cfg.parallelConnections);
+  cJSON_AddBoolToObject(root, "serializeHttpSetup", cfg.serializeHttpSetup);
 
   char* text = cJSON_Print(root);
   bool ok = text != nullptr;

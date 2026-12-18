@@ -20,3 +20,5 @@ HttpDownloadFn make_platform_download(const std::string& /*caBundlePath*/,
 }
 
 void http_set_single_connection(bool /*enabled*/) {}
+void http_set_parallel_connections(int /*count*/) {}
+void http_set_serialize_setup(bool /*enabled*/) {}

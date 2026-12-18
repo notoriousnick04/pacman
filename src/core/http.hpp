@@ -42,3 +42,5 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
 
 // Diagnostic: force one connection even when the server supports ranges.
 void http_set_single_connection(bool enabled);
+void http_set_parallel_connections(int count);
+void http_set_serialize_setup(bool enabled);

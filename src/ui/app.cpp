@@ -460,10 +460,13 @@ int run_app() {
 
   AppState state;
   state.config = config_load(config_path());
-  app_log("config loaded, key=%d single=%d freezeui=%d",
+  app_log("config loaded, key=%d single=%d freezeui=%d conns=%d serialize=%d",
           state.config.torboxApiKey.empty() ? 0 : 1, state.config.singleConnection ? 1 : 0,
-          state.config.freezeUiWhileDownloading ? 1 : 0);
+          state.config.freezeUiWhileDownloading ? 1 : 0, state.config.parallelConnections,
+          state.config.serializeHttpSetup ? 1 : 0);
   http_set_single_connection(state.config.singleConnection);
+  http_set_parallel_connections(state.config.parallelConnections);
+  http_set_serialize_setup(state.config.serializeHttpSetup);
   const std::string ca_bundle = find_asset("assets/cacert.pem");
   const HttpRequestFn request = make_platform_request(ca_bundle, state.config.insecureTls);
   const HttpDownloadFn download = make_platform_download(ca_bundle, state.config.insecureTls);

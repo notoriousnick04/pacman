@@ -56,6 +56,8 @@ struct SceHttpsData {
 bool g_ready = false;
 bool g_insecure = false;
 bool g_single_connection = false;
+int g_parallel_connections = 4;
+bool g_serialize_setup = false;
 int g_sslCtx = -1;
 int g_httpCtx = -1;
 std::vector<std::vector<char>> g_caData;    // owns the PEM text
@@ -284,16 +286,26 @@ struct SegmentContext {
     *stop = true;
   }
 
+  static std::mutex& setup_mutex() {
+    static std::mutex mutex;
+    return mutex;
+  }
+
   void run() {
     HttpRequestOptions opts;
     opts.headers.push_back({"Range", "bytes=" + std::to_string(segment.start) + "-" +
                                          std::to_string(segment.end - 1)});
     Request r;
     std::string open_error;
-    if (!open_request(*url, opts, *ca_bundle_path, insecure, r, open_error)) {
-      close_request(r);
-      fail(open_error);
-      return;
+    {
+      // Experiment: some firmware HTTP stacks dislike concurrent setup.
+      std::unique_lock<std::mutex> lock(setup_mutex(), std::defer_lock);
+      if (g_serialize_setup) lock.lock();
+      if (!open_request(*url, opts, *ca_bundle_path, insecure, r, open_error)) {
+        close_request(r);
+        fail(open_error);
+        return;
+      }
     }
     int32_t status = 0;
     sceHttpGetStatusCode(r.req, &status);
@@ -338,7 +350,9 @@ HttpDownloadResult parallel_download(const std::string& url, const std::string& 
                                      const CancelFn& cancel, const std::string& caBundlePath,
                                      bool insecure) {
   HttpDownloadResult res;
-  const std::vector<Segment> segments = split_segments(total, 4, 8 * 1024 * 1024);
+  const std::vector<Segment> segments =
+      split_segments(total, g_parallel_connections < 1 ? 1 : g_parallel_connections,
+                     8 * 1024 * 1024);
 
   FILE* f = std::fopen(destPath.c_str(), "wb");
   if (!f) {
@@ -391,6 +405,8 @@ HttpDownloadResult parallel_download(const std::string& url, const std::string& 
 }  // namespace
 
 void http_set_single_connection(bool enabled) { g_single_connection = enabled; }
+void http_set_parallel_connections(int count) { g_parallel_connections = count; }
+void http_set_serialize_setup(bool enabled) { g_serialize_setup = enabled; }
 
 HttpRequestFn make_platform_request(const std::string& caBundlePath, bool insecure) {
   return [caBundlePath, insecure](const std::string& url,
@@ -443,7 +459,8 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
       unsigned long total = 0;
       if (probe_range_total(url, caBundlePath, insecure, total) &&
           total > 16ul * 1024 * 1024) {
-        app_log("http: parallel download %lu bytes", total);
+        app_log("http: parallel download %lu bytes, %d connections", total,
+                g_parallel_connections);
         return parallel_download(url, destPath, total, progress, cancel, caBundlePath,
                                  insecure);
       }

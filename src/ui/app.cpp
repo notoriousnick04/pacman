@@ -484,8 +484,10 @@ int run_app() {
   handlers.queue_rows_html = [&queue] {
     std::string rows;
     for (const DownloadJob& job : queue.snapshot()) {
+      std::string state_text = job_state_name(job.state);
+      if (!job.error.empty()) state_text += " - " + job.error;
       rows += "<tr><td>" + html_escape(job.display_name) + "</td><td class=\"state\">" +
-              job_state_name(job.state) + "</td><td>" + std::to_string(job.total_bytes) +
+              html_escape(state_text) + "</td><td>" + std::to_string(job.total_bytes) +
               "</td></tr>";
     }
     return rows;

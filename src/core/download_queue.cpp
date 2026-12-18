@@ -80,6 +80,16 @@ bool is_package_filename(const std::string& name) {
   return l.size() > 4 && l.compare(l.size() - 4, 4, ".pkg") == 0;
 }
 
+std::string explain_job_error(const std::string& raw) {
+  if (raw.empty()) return "";
+  const std::string lower_raw = lower(raw);
+  const bool http_auth = raw.rfind("HTTP 401", 0) == 0 || raw.rfind("HTTP 403", 0) == 0;
+  if (http_auth || lower_raw.find("password") != std::string::npos) {
+    return raw + " - PASSWORD MAY BE REQUIRED, RESUBMIT WITH A PASSWORD";
+  }
+  return raw;
+}
+
 std::string unique_path(const std::string& dir, const std::string& name,
                         const std::function<bool(const std::string&)>& exists) {
   const std::string prefix = dir.empty() ? "" : dir + "/";

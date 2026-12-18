@@ -78,7 +78,7 @@ bool transfer(DownloadQueue& queue, int id, const std::string& url, const std::s
 
   if (!res.ok) {
     std::remove(part.c_str());
-    set_failed(queue, id, res.error);
+    set_failed(queue, id, explain_job_error(res.error));
     return false;
   }
   if (std::rename(part.c_str(), dest.c_str()) != 0) {
@@ -124,7 +124,7 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
   long web_id = 0;
   std::string error;
   if (!torbox_parse_create(res.body, web_id, error)) {
-    set_failed(queue, job.id, "TorBox: " + error);
+    set_failed(queue, job.id, explain_job_error("TorBox: " + error));
     return;
   }
   app_log("worker: TorBox item %ld created for %s", web_id, job.source_url.c_str());

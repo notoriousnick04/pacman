@@ -36,6 +36,9 @@ std::string destination_dir(const std::string& name, const std::string& pkg_dir,
 // Case-insensitive ".pkg" check.
 bool is_package_filename(const std::string& name);
 
+// Turns a raw transfer error into something a person can act on.
+std::string explain_job_error(const std::string& raw);
+
 // dir/name, or dir/stem (n).ext for the first n that does not exist.
 std::string unique_path(const std::string& dir, const std::string& name,
                         const std::function<bool(const std::string&)>& exists);

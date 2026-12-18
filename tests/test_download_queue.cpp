@@ -94,3 +94,11 @@ TEST(submit_stores_password) {
   q.submit("https://x/1.pkg", "key", "secret");
   CHECK_EQ(q.snapshot()[0].password, std::string("secret"));
 }
+
+TEST(explains_password_errors) {
+  CHECK(explain_job_error("HTTP 401").find("PASSWORD") != std::string::npos);
+  CHECK(explain_job_error("HTTP 403").find("PASSWORD") != std::string::npos);
+  CHECK(explain_job_error("TorBox: invalid password").find("PASSWORD") != std::string::npos);
+  CHECK_EQ(explain_job_error("HTTP 404"), std::string("HTTP 404"));
+  CHECK_EQ(explain_job_error(""), std::string(""));
+}

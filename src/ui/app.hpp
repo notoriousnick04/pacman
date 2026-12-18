@@ -17,6 +17,8 @@ struct AppState {
   std::string web_code;
   unsigned short web_port = 8080;
   DownloadQueue* queue = nullptr;
+  int download_index = 0;
+  bool worker_running = false;
   std::string toast;
 };
 

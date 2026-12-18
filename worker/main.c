@@ -37,7 +37,8 @@ static int str_ncmp(const char* a, const char* b, int n) {
 
 static char* str_cat(char* dst, const char* src) {
   while (*dst) ++dst;
-  while ((*dst++ = *src++)) {}
+  while (*src) *dst++ = *src++;
+  *dst = 0;
   return dst;
 }
 

@@ -90,6 +90,8 @@ static int str_to_int(const char* text) {
 
 static void stage(const char* name) { write_file(STAGE_PATH, name); }
 
+void worker_stage(const char* name) { stage(name); }
+
 static int ends_with(const char* text, const char* suffix) {
   const int n = str_len(text);
   const int m = str_len(suffix);

@@ -6,6 +6,9 @@
 extern void* dlopen(const char* path, int mode);
 extern void* dlsym(void* handle, const char* name);
 
+// Breadcrumb writer from main.c: names the call that hangs.
+void worker_stage(const char* name);
+
 // ABI copied from DPI's payload (marcussacana/DirectPackageInstaller, GPL-3).
 typedef struct { void* heap; unsigned long size; } BgftInitParams;
 
@@ -68,9 +71,13 @@ static int ensure_ready(void) {
   if (g_state == 1) return 1;
   if (g_state == -1) return 0;
 
+  worker_stage("dl-user");
   void* user = dlopen("/system/common/lib/libSceUserService.sprx", 0);
+  worker_stage("dl-appinst");
   void* appinst = dlopen("/system/common/lib/libSceAppInstUtil.sprx", 0);
+  worker_stage("dl-bgft");
   void* bgft = dlopen("/system/common/lib/libSceBgft.sprx", 0);
+  worker_stage("dl-done");
   if (!user || !appinst || !bgft) {
     copy_text(g_error, "cannot open the install libraries", sizeof(g_error));
     g_state = -1;
@@ -90,6 +97,7 @@ static int ensure_ready(void) {
     return 0;
   }
 
+  worker_stage("appinst-init");
   int rv = appinst_init();
   if (rv != 0 && rv != 0x80020002) {  // already initialized is fine
     append_hex(g_error, sizeof(g_error), "AppInstUtil init ", (unsigned)rv);
@@ -97,6 +105,7 @@ static int ensure_ready(void) {
     return 0;
   }
 
+  worker_stage("bgft-init");
   BgftInitParams params = {g_bgft_heap, sizeof(g_bgft_heap)};
   rv = bgft_init(&params);
   if (rv != 0 && rv != 0x80990001) {  // already initialized is fine
@@ -115,6 +124,7 @@ int install_package(const char* path, char* detail, int detail_size) {
     return 0;
   }
 
+  worker_stage("title-id");
   char title_id[16];
   int is_app = 0;
   int rv = g_title_from_pkg(path, title_id, &is_app);
@@ -123,6 +133,7 @@ int install_package(const char* path, char* detail, int detail_size) {
     return 0;
   }
 
+  worker_stage("user");
   int user_id = -1;
   rv = g_get_user(&user_id);
   if (rv != 0 || user_id < 0) {
@@ -158,12 +169,14 @@ int install_package(const char* path, char* detail, int detail_size) {
   params.params.package_size = size;
   params.slot = 0;
 
+  worker_stage("register");
   int task = -1;
   rv = g_register(&params, &task);
   if (rv != 0) {
     append_hex(detail, detail_size, "register ", (unsigned)rv);
     return 0;
   }
+  worker_stage("start");
   rv = g_start(task);
   if (rv != 0) {
     append_hex(detail, detail_size, "start ", (unsigned)rv);

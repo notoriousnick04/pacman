@@ -83,6 +83,8 @@ bool transfer(DownloadQueue& queue, int id, const std::string& url, const std::s
     set_failed(queue, id, "could not rename the finished file");
     return false;
   }
+  // The real destination is only known now (TorBox names files late).
+  queue.update(id, [dest](DownloadJob& j) { j.save_path = dest; });
   return true;
 }
 

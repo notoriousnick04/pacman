@@ -159,3 +159,24 @@ TEST(interrupted_jobs_requeue_on_load) {
   CHECK(job.state == JobState::Queued);
   CHECK_EQ(job.done_bytes, 0ul);
 }
+
+TEST(legacy_done_job_migrates_to_pkg_path) {
+  auto dir = std::filesystem::temp_directory_path() / "pacman_qstate3";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  const std::string state = (dir / "queue.json").string();
+  {
+    DownloadQueue q((dir / "pkg").string(), (dir / "dl").string(), state);
+    q.prepare_directories();
+    int id = q.submit("https://host/file", "");
+    q.update(id, [](DownloadJob& j) {
+      j.state = JobState::Done;
+      j.display_name = "real-name.pkg";
+    });
+    q.save_if_dirty();
+  }
+  DownloadQueue q2((dir / "pkg").string(), (dir / "dl").string(), state);
+  q2.load();
+  const DownloadJob& job = q2.snapshot()[0];
+  CHECK_EQ(job.save_path, (std::filesystem::path(dir) / "pkg" / "real-name.pkg").string());
+}

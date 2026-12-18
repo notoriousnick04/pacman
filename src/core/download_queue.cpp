@@ -229,6 +229,12 @@ void DownloadQueue::load() {
     int state = 0;
     integer("state", state);
     job.state = static_cast<JobState>(state);
+    // Legacy jobs picked their path from the source URL before TorBox
+    // revealed the real name; fix them up so installs stay reachable.
+    if (job.state == JobState::Done && !is_package_filename(job.save_path) &&
+        is_package_filename(job.display_name)) {
+      job.save_path = pkg_dir_ + "/" + job.display_name;
+    }
     // Interrupted transfers restart from zero (partial files are cleaned up).
     if (job.state == JobState::Resolving || job.state == JobState::Downloading) {
       job.state = JobState::Queued;

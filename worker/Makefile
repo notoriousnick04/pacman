@@ -1,36 +1,29 @@
-OO_PS4_TOOLCHAIN ?= $(HOME)/opt/orbis/OpenOrbis/PS4Toolchain
-TOOLCHAIN := $(OO_PS4_TOOLCHAIN)
-export OO_PS4_TOOLCHAIN := $(TOOLCHAIN)
-
+# Pacman worker payload, built with ps4-payload-sdk (freestanding).
+PS4_PAYLOAD_SDK ?= $(HOME)/opt/ps4-payload-sdk
+LIBPS4 := $(PS4_PAYLOAD_SDK)/libPS4
 BUILD := build
 
-CXX := clang++
-LD  := ld.lld
+CC := gcc
+LD := ld
 
-CXXFLAGS := --target=x86_64-pc-freebsd12-elf -O2 -fPIC -funwind-tables -std=gnu++17 \
-            -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -I ../src \
-            -isystem $(TOOLCHAIN)/include/c++/v1 -include time.h
-LDFLAGS  := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -e _start \
-            -L$(TOOLCHAIN)/lib -lc -lkernel -lc++
+CFLAGS := -I$(LIBPS4)/include -Os -std=c11 -ffunction-sections -fdata-sections \
+          -fno-builtin -nostartfiles -nostdlib -Wall -Wextra -masm=intel \
+          -march=btver2 -mtune=btver2 -m64 -mabi=sysv -mcmodel=small -fpie -fPIC
+LDFLAGS := -T $(LIBPS4)/linker.x --unresolved-symbols=ignore-all
 
-WORKER_SRCS := $(wildcard *.cpp)
-CORE_SRCS   := ../src/core/worker_ipc.cpp
-OBJS        := $(addprefix $(BUILD)/,$(notdir $(WORKER_SRCS:.cpp=.o) $(CORE_SRCS:.cpp=.o)))
+SRCS := $(wildcard *.c)
+OBJS := $(patsubst %.c,$(BUILD)/%.o,$(SRCS))
 
 .PHONY: all clean
 
 all: pacman-worker.elf
 
-pacman-worker.elf: $(OBJS)
-	$(LD) $(OBJS) -o $@ $(LDFLAGS)
+pacman-worker.elf: $(OBJS) $(LIBPS4)/libPS4.a
+	$(LD) $(OBJS) $(LIBPS4)/libPS4.a $(LDFLAGS) -o $@
 
-$(BUILD)/%.o: %.cpp
+$(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
-
-$(BUILD)/%.o: ../src/core/%.cpp
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
 	rm -rf $(BUILD) pacman-worker.elf

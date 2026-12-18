@@ -66,7 +66,7 @@ PKG_DEPS += $(patsubst assets/%,$(PKGDIR)/assets/%,$(ASSETS))
 # assets/: create-gp4 has the sample's directory tree baked in and chokes on
 # new subdirectories.
 WORKER_ELF := worker/pacman-worker.elf
-WORKER_SRCS := $(shell find worker -name '*.cpp') $(wildcard src/core/worker_ipc.*)
+WORKER_SRCS := $(shell find worker -name '*.c' -o -name Makefile)
 
 $(WORKER_ELF): $(WORKER_SRCS)
 	make -C worker

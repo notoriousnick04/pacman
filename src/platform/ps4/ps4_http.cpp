@@ -5,14 +5,20 @@
 #include <orbis/NetCtl.h>
 #include <orbis/Ssl.h>
 
+#include <unistd.h>
+
+#include <atomic>
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
+#include <mutex>
 #include <sstream>
+#include <thread>
 #include <vector>
 
 #include "core/log.hpp"
+#include "core/segments.hpp"
 
 // Declared properly in ps4_http_extra.cpp (the SDK header is incomplete).
 int32_t pacman_set_response_header_max_size(int32_t id, size_t size);
@@ -215,6 +221,126 @@ void close_request(Request& r) {
   r = Request();
 }
 
+std::string response_headers(int req) {
+  char* header = nullptr;
+  size_t size = 0;
+  if (sceHttpGetAllResponseHeaders(req, &header, &size) != 0 || !header) return "";
+  std::string text(header, size);
+  std::free(header);
+  return text;
+}
+
+// Asks for one byte and reads the total size from Content-Range.
+bool probe_range_total(const std::string& url, const std::string& caBundlePath, bool insecure,
+                       unsigned long& total) {
+  HttpRequestOptions opts;
+  opts.headers.push_back({"Range", "bytes=0-0"});
+  Request r;
+  std::string error;
+  if (!open_request(url, opts, caBundlePath, insecure, r, error)) {
+    close_request(r);
+    return false;
+  }
+  int32_t status = 0;
+  sceHttpGetStatusCode(r.req, &status);
+  bool ok = false;
+  if (status == 206) {
+    const std::string headers = response_headers(r.req);
+    const size_t pos = headers.find("ontent-Range:");
+    if (pos != std::string::npos) {
+      const size_t slash = headers.find('/', pos);
+      if (slash != std::string::npos) {
+        total = std::strtoul(headers.c_str() + slash + 1, nullptr, 10);
+        ok = total > 0;
+      }
+    }
+  }
+  close_request(r);
+  return ok;
+}
+
+// One file over several connections, each writing its own byte range.
+HttpDownloadResult parallel_download(const std::string& url, const std::string& destPath,
+                                     unsigned long total, const DownloadProgressFn& progress,
+                                     const CancelFn& cancel, const std::string& caBundlePath,
+                                     bool insecure) {
+  HttpDownloadResult res;
+  const std::vector<Segment> segments = split_segments(total, 4, 8 * 1024 * 1024);
+
+  FILE* f = std::fopen(destPath.c_str(), "wb");
+  if (!f) {
+    res.error = "cannot open " + destPath;
+    return res;
+  }
+  const int fd = fileno(f);
+
+  std::atomic<unsigned long> done{0};
+  std::atomic<bool> stop{false};
+  std::mutex progress_mutex;
+  std::mutex error_mutex;
+  std::string error;
+
+  auto fail = [&](const std::string& message) {
+    std::lock_guard<std::mutex> lock(error_mutex);
+    if (error.empty()) error = message;
+    stop = true;
+  };
+
+  std::vector<std::thread> threads;
+  for (const Segment& seg : segments) {
+    threads.emplace_back([&, seg]() {
+      HttpRequestOptions opts;
+      opts.headers.push_back({"Range", "bytes=" + std::to_string(seg.start) + "-" +
+                                           std::to_string(seg.end - 1)});
+      Request r;
+      std::string open_error;
+      if (!open_request(url, opts, caBundlePath, insecure, r, open_error)) {
+        close_request(r);
+        fail(open_error);
+        return;
+      }
+      int32_t status = 0;
+      sceHttpGetStatusCode(r.req, &status);
+      if (status != 206) {
+        fail("server stopped honoring ranges");
+        close_request(r);
+        return;
+      }
+
+      std::vector<char> buf(64 * 1024);
+      unsigned long offset = seg.start;
+      int n = 0;
+      while ((n = sceHttpReadData(r.req, buf.data(), static_cast<uint32_t>(buf.size()))) > 0) {
+        if (stop || (cancel && cancel())) {
+          stop = true;
+          break;
+        }
+        if (pwrite(fd, buf.data(), static_cast<size_t>(n), static_cast<off_t>(offset)) != n) {
+          fail("write failed");
+          break;
+        }
+        offset += static_cast<unsigned long>(n);
+        done += static_cast<unsigned long>(n);
+        if (progress) {
+          std::lock_guard<std::mutex> lock(progress_mutex);
+          progress(done.load(), total);
+        }
+      }
+      if (n < 0) fail("read failed");
+      else if (!stop && offset != seg.end) fail("truncated segment");
+      close_request(r);
+    });
+  }
+  for (std::thread& t : threads) t.join();
+  std::fclose(f);
+
+  if (stop) {
+    res.error = error.empty() ? "cancelled" : error;
+  }
+  res.ok = res.error.empty();
+  return res;
+}
+
 }  // namespace
 
 HttpRequestFn make_platform_request(const std::string& caBundlePath, bool insecure) {
@@ -262,6 +388,16 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
       const long size = std::ftell(existing);
       std::fclose(existing);
       if (size > 0) offset = static_cast<unsigned long>(size);
+    }
+
+    if (offset == 0) {
+      unsigned long total = 0;
+      if (probe_range_total(url, caBundlePath, insecure, total) &&
+          total > 16ul * 1024 * 1024) {
+        app_log("http: parallel download %lu bytes", total);
+        return parallel_download(url, destPath, total, progress, cancel, caBundlePath,
+                                 insecure);
+      }
     }
 
     HttpRequestOptions opts;

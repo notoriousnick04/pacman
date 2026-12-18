@@ -62,6 +62,8 @@ PKG_DEPS += $(patsubst pkg/%,$(PKGDIR)/%,$(shell find pkg -type f))
 ASSETS := $(filter-out assets/icon0.png,$(shell find assets -type f))
 PKG_DEPS += $(patsubst assets/%,$(PKGDIR)/assets/%,$(ASSETS))
 
+pkg: ps4 $(PKG)
+
 $(PKG): $(PKG_DEPS)
 	cd $(PKGDIR) && rm -f pacman.gp4 && $(TOOL)/create-gp4 -out pacman.gp4 --content-id=$(CONTENT_ID) \
 		--files "$$(find . -type f ! -name pacman.gp4 | sed 's|^\./||' | tr '\n' ' ')"

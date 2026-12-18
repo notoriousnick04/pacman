@@ -113,7 +113,7 @@ TEST(password_required_job_retries_with_password) {
     j.error = "TorBox: password required";
   });
   q.set_password(id, "hunter2");
-  const DownloadJob& updated = q.snapshot()[0];
+  const DownloadJob updated = q.snapshot()[0];
   CHECK(updated.state == JobState::Queued);
   CHECK_EQ(updated.password, std::string("hunter2"));
   CHECK(updated.error.empty());

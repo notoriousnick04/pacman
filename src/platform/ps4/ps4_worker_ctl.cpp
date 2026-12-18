@@ -7,6 +7,12 @@
 #include <time.h>
 #include <unistd.h>
 
+static uint32_t monotonic_ms() {
+  timespec ts{};
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return static_cast<uint32_t>(ts.tv_sec) * 1000u + static_cast<uint32_t>(ts.tv_nsec / 1000000);
+}
+
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -105,17 +111,23 @@ bool send_worker_payload(const std::string& elf_path, std::string& error) {
 }
 
 bool worker_alive() {
-  struct stat st;
-  const int rv = stat(kHeartbeat, &st);
-  const long age =
-      rv == 0 ? static_cast<long>(time(nullptr)) - static_cast<long>(st.st_mtime) : -1;
-  const bool alive =
-      rv == 0 && heartbeat_fresh(age <= 0 ? 0 : static_cast<unsigned long>(age) * 1000);
+  // The SDK's struct stat does not match the console's kernel layout (mtime
+  // reads as garbage), so liveness is judged by the heartbeat text changing.
+  static std::string last_content;
+  static uint32_t last_change = 0;
+
+  const std::string content = read_file(kHeartbeat);
+  const uint32_t now = monotonic_ms();
+  if (content != last_content) {
+    last_content = content;
+    last_change = now;
+  }
+  const bool alive = !content.empty() && now - last_change < 10000;
 
   static int last = -1;
   if (static_cast<int>(alive) != last) {
     last = static_cast<int>(alive);
-    app_log("worker: alive=%d (stat=%d age=%ld)", alive ? 1 : 0, rv, age);
+    app_log("worker: alive=%d (heartbeat '%s')", alive ? 1 : 0, content.c_str());
   }
   return alive;
 }

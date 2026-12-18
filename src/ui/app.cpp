@@ -212,7 +212,7 @@ void handle_input(AppState& s, const InputState& in) {
         const FlowAction action = options_activate(s);
         if (action == FlowAction::StartWorker) {
           std::string error;
-          if (send_worker_payload(find_asset("assets/worker/pacman-worker.elf"), error)) {
+          if (send_worker_payload(find_asset("assets/pacman-worker.elf"), error)) {
             s.toast = "Worker sent - enabling PayLoader first if it fails";
           } else {
             s.toast = error;

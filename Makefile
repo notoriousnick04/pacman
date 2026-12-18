@@ -62,23 +62,25 @@ PKG_DEPS += $(patsubst pkg/%,$(PKGDIR)/%,$(shell find pkg -type f))
 ASSETS := $(filter-out assets/icon0.png,$(shell find assets -type f))
 PKG_DEPS += $(patsubst assets/%,$(PKGDIR)/assets/%,$(ASSETS))
 
-# The install worker payload travels inside the PKG.
+# The install worker payload travels inside the PKG. It sits directly in
+# assets/: create-gp4 has the sample's directory tree baked in and chokes on
+# new subdirectories.
 WORKER_ELF := worker/pacman-worker.elf
 WORKER_SRCS := $(shell find worker -name '*.cpp') $(wildcard src/core/worker_ipc.*)
 
 $(WORKER_ELF): $(WORKER_SRCS)
 	make -C worker
 
-$(PKGDIR)/assets/worker/pacman-worker.elf: $(WORKER_ELF)
+$(PKGDIR)/assets/pacman-worker.elf: $(WORKER_ELF)
 	@mkdir -p $(dir $@)
 	cp $< $@
 
-PKG_DEPS += $(PKGDIR)/assets/worker/pacman-worker.elf
+PKG_DEPS += $(PKGDIR)/assets/pacman-worker.elf
 
 pkg: ps4 $(PKG)
 
 $(PKG): $(PKG_DEPS)
-	cd $(PKGDIR) && $(TOOL)/create-gp4 -out pacman.gp4 --content-id=$(CONTENT_ID) \
+	cd $(PKGDIR) && rm -f pacman.gp4 && $(TOOL)/create-gp4 -out pacman.gp4 --content-id=$(CONTENT_ID) \
 		--files "$$(find . -type f ! -name pacman.gp4 | sed 's|^\./||' | tr '\n' ' ')"
 	bash tools/make_pkg.sh $(GP4) $(BUILD)
 	mv $(BUILD)/$(CONTENT_ID).pkg $@

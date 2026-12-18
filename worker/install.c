@@ -72,15 +72,10 @@ static int ensure_ready(void) {
   if (g_state == 1) return 1;
   if (g_state == -1) return 0;
 
-  worker_stage("appinst-init");
-  int rv = sceAppInstUtilInitialize();
-  if (rv != 0 && rv != 0x80020002) {  // already initialized is fine
-    append_hex(g_error, sizeof(g_error), "AppInstUtil init ", (unsigned)rv);
-    g_state = -1;
-    return 0;
-  }
-
+  // sceAppInstUtilInitialize() hangs when called from a payload thread, so
+  // it is skipped; registration may not need it.
   worker_stage("bgft-init");
+  int rv;
   BgftInitParams params = {g_bgft_heap, sizeof(g_bgft_heap)};
   rv = sceBgftServiceIntInit(&params);
   if (rv != 0 && rv != 0x80990001) {  // already initialized is fine

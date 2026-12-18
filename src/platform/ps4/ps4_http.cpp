@@ -231,7 +231,8 @@ std::string response_headers(int req) {
   size_t size = 0;
   if (sceHttpGetAllResponseHeaders(req, &header, &size) != 0 || !header) return "";
   std::string text(header, size);
-  std::free(header);
+  // The buffer is deliberately not freed: it comes from the system HTTP
+  // library's own heap, and releasing it with our libc corrupted ours.
   return text;
 }
 

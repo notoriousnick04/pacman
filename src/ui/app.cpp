@@ -184,20 +184,10 @@ void handle_input(AppState& s, const InputState& in) {
         break;
       }
       if (in.confirm) {
-        FlowAction action = options_activate(s);
-        if (action == FlowAction::OpenWebSetup) {
-          s.screen = Screen::WebSetup;
-          // Recompute: the network may have come up after launch.
-          const std::string ip = local_ip_address();
-          s.web_url = ip.empty() ? ""
-                                 : "http://" + ip + ":" + std::to_string(s.web_port) + "/";
-        }
+        options_activate(s);
       }
       break;
     }
-    case Screen::WebSetup:
-      if (in.back || in.confirm) s.screen = Screen::Options;
-      break;
   }
 }
 
@@ -205,132 +195,132 @@ void draw_header() {
   ImGuiViewport* vp = ImGui::GetMainViewport();
   ImDrawList* dl = ImGui::GetWindowDrawList();
   const ImVec2 min(vp->Pos.x + kMargin, vp->Pos.y + kMargin);
-  const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + 170);
+  const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + 140);
   theme::panel(dl, min, max);
 
-  theme::pacman_sprite(dl, ImVec2(min.x + 36, (min.y + max.y) / 2 - 30), 4.0f,
+  theme::pacman_sprite(dl, ImVec2(min.x + 28, (min.y + max.y) / 2 - 22), 3.0f,
                        theme::kAccent);
-  text_at(ImVec2(min.x + 112, min.y + 30), "PACMAN", theme::kAccent, g_font_title);
+  text_at(ImVec2(min.x + 90, min.y + 22), "PACMAN", theme::kAccent, g_font_title);
 
   char version[32];
   std::snprintf(version, sizeof(version), "v%s", app::kVersion);
   const float w = text_width(g_font_small, version);
-  text_at(ImVec2(max.x - 30 - w, min.y + 46), version, theme::kDim, g_font_small);
+  text_at(ImVec2(max.x - 30 - w, min.y + 40), version, theme::kDim, g_font_small);
 }
 
 void draw_footer() {
   ImGuiViewport* vp = ImGui::GetMainViewport();
   ImDrawList* dl = ImGui::GetWindowDrawList();
-  const ImVec2 min(vp->Pos.x + kMargin, vp->Pos.y + vp->Size.y - 190);
+  const ImVec2 min(vp->Pos.x + kMargin, vp->Pos.y + vp->Size.y - 140);
   const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + vp->Size.y - kMargin);
   theme::panel(dl, min, max);
 
-  const char* hint = "X SELECT    O BACK    OPTIONS MENU";
+  const char* hint = "OPTIONS: MENU";
   const float w = text_width(g_font_small, hint);
   text_at(ImVec2(min.x + (max.x - min.x - w) / 2, (min.y + max.y - 14) / 2), hint,
           theme::kDim, g_font_small);
 }
 
-void draw_downloads(AppState& s) {
+void draw_qr_panel(AppState& s) {
   ImGuiViewport* vp = ImGui::GetMainViewport();
   ImDrawList* dl = ImGui::GetWindowDrawList();
-  const ImVec2 min(vp->Pos.x + kMargin, vp->Pos.y + 200);
-  const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + vp->Size.y - 230);
+  const ImVec2 min(vp->Pos.x + vp->Size.x - 460, vp->Pos.y + 170);
+  const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + vp->Size.y - 170);
   theme::panel(dl, min, max);
 
-  const std::vector<DownloadJob> jobs = s.queue ? s.queue->snapshot() : std::vector<DownloadJob>{};
-  const float cx = vp->Pos.x + vp->Size.x / 2.0f;
-
-  if (jobs.empty()) {
-    theme::ghost_sprite(dl, ImVec2(cx - 60, min.y + 100), 8.0f, theme::kGhostPink);
-    centered_text(min.y + 360, "NO DOWNLOADS YET", theme::kText, g_font_title);
-    centered_text(min.y + 430, "OPEN WEB SETUP TO PASTE LINKS", theme::kDim, g_font_body);
-  } else {
-    float y = min.y + 44;
-    int shown = 0;
-    for (const DownloadJob& job : jobs) {
-      if (shown++ >= 7) break;
-      text_at(ImVec2(min.x + 60, y), job.display_name.c_str(), theme::kText, g_font_body);
-
-      // progress bar
-      const ImVec2 bar_min(min.x + 60, y + 34);
-      const ImVec2 bar_max(max.x - 60, y + 52);
-      dl->AddRect(bar_min, bar_max, theme::kDim, 0.0f, 0, 2.0f);
-      if (job.total_bytes > 0 && job.done_bytes > 0) {
-        const float fraction = std::min(
-            1.0f, static_cast<float>(job.done_bytes) / static_cast<float>(job.total_bytes));
-        dl->AddRectFilled(bar_min,
-                          ImVec2(bar_min.x + (bar_max.x - bar_min.x) * fraction, bar_max.y),
-                          theme::kAccent);
-      }
-
-      const ImU32 state_color = job.state == JobState::Failed ? IM_COL32(255, 107, 107, 255)
-                                : job.state == JobState::Done ? IM_COL32(125, 216, 125, 255)
-                                                              : theme::kDim;
-      char size_text[64];
-      if (job.total_bytes > 0) {
-        std::snprintf(size_text, sizeof(size_text), "%lu.%lu / %lu.%lu MB",
-                      job.done_bytes / (1024 * 1024), (job.done_bytes / (1024 * 100)) % 10,
-                      job.total_bytes / (1024 * 1024), (job.total_bytes / (1024 * 100)) % 10);
-      } else {
-        std::snprintf(size_text, sizeof(size_text), "%lu.%lu MB",
-                      job.done_bytes / (1024 * 1024), (job.done_bytes / (1024 * 100)) % 10);
-      }
-      std::string meta = job_state_name(job.state);
-      meta += "   ";
-      meta += size_text;
-      const std::string speed = format_speed(job.speed_bps);
-      if (!speed.empty()) meta += "   " + speed;
-      text_at(ImVec2(min.x + 60, y + 58), meta.c_str(), state_color, g_font_small);
-
-      if (!job.error.empty()) {
-        text_at(ImVec2(min.x + 60, y + 76), job.error.c_str(),
-                job.state == JobState::Failed ? IM_COL32(255, 107, 107, 255) : theme::kDim,
-                g_font_small);
-      } else if (!job.note.empty()) {
-        text_at(ImVec2(min.x + 60, y + 76), job.note.c_str(), theme::kDim, g_font_small);
-      }
-      y += 100;
-    }
-  }
-
-}
-
-void draw_web_setup(AppState& s) {
-  ImGuiViewport* vp = ImGui::GetMainViewport();
-  ImDrawList* dl = ImGui::GetWindowDrawList();
-  const ImVec2 min(vp->Pos.x + kMargin, vp->Pos.y + 200);
-  const ImVec2 max(vp->Pos.x + vp->Size.x - kMargin, vp->Pos.y + vp->Size.y - 230);
-  theme::panel(dl, min, max);
-
-  const float cx = vp->Pos.x + vp->Size.x / 2.0f;
-  centered_text(min.y + 40, "SCAN TO SETUP", theme::kAccent, g_font_title);
-
+  const float cx = (min.x + max.x) / 2;
   if (s.web_url.empty()) {
-    centered_text(min.y + 200, "CONNECT THE PS4 TO THE NETWORK FIRST", theme::kText, g_font_body);
+    text_at(ImVec2(min.x + 30, min.y + 60), "NO NETWORK", theme::kText, g_font_body);
     return;
   }
 
-  const float qr_size = 440.0f;
-  const ImVec2 qr_pos(cx - qr_size / 2, min.y + 90);
-  draw_qr(dl, s.web_url, qr_pos, qr_size, theme::kShadow, theme::kBorder);
+  const float qr_size = 300.0f;
+  draw_qr(dl, s.web_url, ImVec2(cx - qr_size / 2, min.y + 70), qr_size, theme::kShadow,
+          theme::kBorder);
 
   const float url_w = text_width(g_font_small, s.web_url.c_str());
-  text_at(ImVec2(cx - url_w / 2, qr_pos.y + qr_size + 60), s.web_url.c_str(), theme::kAccent,
+  text_at(ImVec2(cx - url_w / 2, min.y + 400), s.web_url.c_str(), theme::kAccent,
           g_font_small);
 
   const std::string code_line = "CODE " + s.web_code;
   const float code_w = text_width(g_font_title, code_line.c_str());
-  text_at(ImVec2(cx - code_w / 2, qr_pos.y + qr_size + 90), code_line.c_str(), theme::kText,
+  text_at(ImVec2(cx - code_w / 2, min.y + 450), code_line.c_str(), theme::kText,
           g_font_title);
-  centered_text(qr_pos.y + qr_size + 140, "O BACK", theme::kDim, g_font_small);
+
+  const char* hint = "SCAN OR OPEN THE LINK";
+  const float hint_w = text_width(g_font_small, hint);
+  text_at(ImVec2(cx - hint_w / 2, min.y + 510), hint, theme::kDim, g_font_small);
+}
+
+void draw_downloads(AppState& s) {
+  ImGuiViewport* vp = ImGui::GetMainViewport();
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const ImVec2 min(vp->Pos.x + kMargin, vp->Pos.y + 170);
+  const ImVec2 max(vp->Pos.x + vp->Size.x - 480, vp->Pos.y + vp->Size.y - 170);
+  theme::panel(dl, min, max);
+
+  draw_qr_panel(s);
+
+  const std::vector<DownloadJob> jobs = s.queue ? s.queue->snapshot() : std::vector<DownloadJob>{};
+  const float cx = (min.x + max.x) / 2;
+
+  if (jobs.empty()) {
+    theme::ghost_sprite(dl, ImVec2(cx - 45, min.y + 80), 6.0f, theme::kGhostPink);
+    centered_text(min.y + 260, "NO DOWNLOADS YET", theme::kText, g_font_title);
+    centered_text(min.y + 320, "PASTE LINKS ON THE WEB PAGE", theme::kDim, g_font_body);
+    return;
+  }
+
+  float y = min.y + 40;
+  int shown = 0;
+  for (const DownloadJob& job : jobs) {
+    if (shown++ >= 6) break;
+    text_at(ImVec2(min.x + 60, y), job.display_name.c_str(), theme::kText, g_font_body);
+
+    const ImVec2 bar_min(min.x + 60, y + 34);
+    const ImVec2 bar_max(max.x - 60, y + 52);
+    dl->AddRect(bar_min, bar_max, theme::kDim, 0.0f, 0, 2.0f);
+    if (job.total_bytes > 0 && job.done_bytes > 0) {
+      const float fraction = std::min(
+          1.0f, static_cast<float>(job.done_bytes) / static_cast<float>(job.total_bytes));
+      dl->AddRectFilled(bar_min,
+                        ImVec2(bar_min.x + (bar_max.x - bar_min.x) * fraction, bar_max.y),
+                        theme::kAccent);
+    }
+
+    const ImU32 state_color = job.state == JobState::Failed ? IM_COL32(255, 107, 107, 255)
+                              : job.state == JobState::Done ? IM_COL32(125, 216, 125, 255)
+                                                            : theme::kDim;
+    char size_text[64];
+    if (job.total_bytes > 0) {
+      std::snprintf(size_text, sizeof(size_text), "%lu.%lu / %lu.%lu MB",
+                    job.done_bytes / (1024 * 1024), (job.done_bytes / (1024 * 100)) % 10,
+                    job.total_bytes / (1024 * 1024), (job.total_bytes / (1024 * 100)) % 10);
+    } else {
+      std::snprintf(size_text, sizeof(size_text), "%lu.%lu MB",
+                    job.done_bytes / (1024 * 1024), (job.done_bytes / (1024 * 100)) % 10);
+    }
+    std::string meta = job_state_name(job.state);
+    meta += "   ";
+    meta += size_text;
+    const std::string speed = format_speed(job.speed_bps);
+    if (!speed.empty()) meta += "   " + speed;
+    text_at(ImVec2(min.x + 60, y + 58), meta.c_str(), state_color, g_font_small);
+
+    if (!job.error.empty()) {
+      text_at(ImVec2(min.x + 60, y + 76), job.error.c_str(),
+              job.state == JobState::Failed ? IM_COL32(255, 107, 107, 255) : theme::kDim,
+              g_font_small);
+    }
+    y += 100;
+  }
 }
 
 void draw_options(AppState& s) {
   ImGuiViewport* vp = ImGui::GetMainViewport();
   ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x / 2, vp->Pos.y + vp->Size.y / 2),
                          ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-  ImGui::SetNextWindowSize(ImVec2(940, 480));
+  ImGui::SetNextWindowSize(ImVec2(700, 320));
 
   if (ImGui::Begin("##options", nullptr,
                    ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
@@ -348,9 +338,7 @@ void draw_options(AppState& s) {
     for (int i = 0; i < kOptionsCount; ++i) {
       const bool selected = (i == s.optionsIndex);
       const float y = wp.y + 160 + i * 84;
-      if (selected) {
-        theme::cursor(dl, ImVec2(wp.x + 90, y), 18.0f, theme::kAccent);
-      }
+      if (selected) theme::cursor(dl, ImVec2(wp.x + 90, y), 18.0f, theme::kAccent);
       text_at(ImVec2(wp.x + 130, y - 4), kOptions[i], selected ? theme::kAccent : theme::kText,
               g_font_body);
     }
@@ -404,7 +392,6 @@ void draw(AppState& s) {
 
   draw_header();
   if (s.screen == Screen::Downloads) draw_downloads(s);
-  if (s.screen == Screen::WebSetup) draw_web_setup(s);
   draw_footer();
   ImGui::End();
 

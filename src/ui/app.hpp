@@ -6,7 +6,7 @@
 #include "core/download_queue.hpp"
 #include "ui/input.hpp"
 
-enum class Screen { Downloads, Options, WebSetup };
+enum class Screen { Downloads, Options };
 
 struct AppState {
   Config config;

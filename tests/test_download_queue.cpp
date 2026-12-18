@@ -155,7 +155,7 @@ TEST(interrupted_jobs_requeue_on_load) {
   }
   DownloadQueue q2((dir / "pkg").string(), (dir / "dl").string(), state);
   q2.load();
-  const DownloadJob& job = q2.snapshot()[0];
+  const DownloadJob job = q2.snapshot()[0];
   CHECK(job.state == JobState::Queued);
   CHECK_EQ(job.done_bytes, 0ul);
 }
@@ -177,6 +177,6 @@ TEST(legacy_done_job_migrates_to_pkg_path) {
   }
   DownloadQueue q2((dir / "pkg").string(), (dir / "dl").string(), state);
   q2.load();
-  const DownloadJob& job = q2.snapshot()[0];
+  const DownloadJob job = q2.snapshot()[0];
   CHECK_EQ(job.save_path, (std::filesystem::path(dir) / "pkg" / "real-name.pkg").string());
 }

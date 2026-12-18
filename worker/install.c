@@ -2,12 +2,17 @@
 
 #include <file.h>
 
-// Resolved from the host process at load time (libkernel exports them).
-extern int sceKernelGetModuleList(int* modules, unsigned capacity, unsigned long* count);
-extern int sceKernelDlsym(int handle, const char* name, void** symbol);
-
-// Breadcrumb writer from main.c: names the call that hangs.
+// Breadcrumb writer from main.c: names the call that reached the console.
 void worker_stage(const char* name);
+
+// Imported directly: the payload loader binds these to the target process's
+// libraries at injection time. Runtime loader calls deadlock from a payload.
+extern int sceUserServiceGetForegroundUser(int* user_id);
+extern int sceAppInstUtilInitialize(void);
+extern int sceAppInstUtilGetTitleIdFromPkg(const char* path, char* title_id, int* is_app);
+extern int sceBgftServiceIntInit(void* params);
+extern int sceBgftServiceIntDownloadRegisterTaskByStorageEx(void* params, int* task_id);
+extern int sceBgftServiceDownloadStartTask(int task_id);
 
 // ABI copied from DPI's payload (marcussacana/DirectPackageInstaller, GPL-3).
 typedef struct { void* heap; unsigned long size; } BgftInitParams;
@@ -42,10 +47,6 @@ static unsigned char g_bgft_heap[1024 * 1024];
 static int g_state;  // 0 untried, 1 ready, -1 failed
 static char g_error[128];
 
-static RegisterExFn g_register;
-static StartFn g_start;
-static GetTitleIdFn g_title_from_pkg;
-static GetUserFn g_get_user;
 
 static void copy_text(char* dst, const char* src, int max) {
   int i = 0;
@@ -67,48 +68,12 @@ static void append_hex(char* detail, int detail_size, const char* prefix, unsign
   copy_text(detail, text, detail_size);
 }
 
-static void* find_symbol(const char* name) {
-  int modules[256];
-  unsigned long count = 0;
-  if (sceKernelGetModuleList(modules, 256, &count) < 0) return NULL;
-  for (unsigned long i = 0; i < count && i < 256; ++i) {
-    void* symbol = NULL;
-    if (sceKernelDlsym(modules[i], name, &symbol) == 0 && symbol) return symbol;
-  }
-  return NULL;
-}
-
-static void missing(char* detail, int detail_size, const char* name) {
-  char text[96];
-  int n = 0;
-  const char* prefix = "missing ";
-  while (prefix[n]) { text[n] = prefix[n]; ++n; }
-  for (int i = 0; name[i] && n < 90; ++i) text[n++] = name[i];
-  text[n] = 0;
-  copy_text(detail, text, detail_size);
-}
-
 static int ensure_ready(void) {
   if (g_state == 1) return 1;
   if (g_state == -1) return 0;
 
-  // Loading modules deadlocks from a payload thread, so only resolve
-  // symbols from the modules the target process already has loaded.
-
-  g_get_user = (GetUserFn)find_symbol("sceUserServiceGetForegroundUser");
-  AppInstInitFn appinst_init = (AppInstInitFn)find_symbol("sceAppInstUtilInitialize");
-  g_title_from_pkg = (GetTitleIdFn)find_symbol("sceAppInstUtilGetTitleIdFromPkg");
-  InitFn bgft_init = (InitFn)find_symbol("sceBgftServiceIntInit");
-  g_register = (RegisterExFn)find_symbol("sceBgftServiceIntDownloadRegisterTaskByStorageEx");
-  g_start = (StartFn)find_symbol("sceBgftServiceDownloadStartTask");
-  worker_stage("sym-done");
-
-  if (!g_get_user) { copy_text(g_error, "missing user service", sizeof(g_error)); g_state = -1; return 0; }
-  if (!appinst_init || !g_title_from_pkg) { copy_text(g_error, "missing app inst util", sizeof(g_error)); g_state = -1; return 0; }
-  if (!bgft_init || !g_register || !g_start) { copy_text(g_error, "missing bgft", sizeof(g_error)); g_state = -1; return 0; }
-
   worker_stage("appinst-init");
-  int rv = appinst_init();
+  int rv = sceAppInstUtilInitialize();
   if (rv != 0 && rv != 0x80020002) {  // already initialized is fine
     append_hex(g_error, sizeof(g_error), "AppInstUtil init ", (unsigned)rv);
     g_state = -1;
@@ -117,7 +82,7 @@ static int ensure_ready(void) {
 
   worker_stage("bgft-init");
   BgftInitParams params = {g_bgft_heap, sizeof(g_bgft_heap)};
-  rv = bgft_init(&params);
+  rv = sceBgftServiceIntInit(&params);
   if (rv != 0 && rv != 0x80990001) {  // already initialized is fine
     append_hex(g_error, sizeof(g_error), "BGFT init ", (unsigned)rv);
     g_state = -1;
@@ -137,7 +102,7 @@ int install_package(const char* path, char* detail, int detail_size) {
   worker_stage("title-id");
   char title_id[16];
   int is_app = 0;
-  int rv = g_title_from_pkg(path, title_id, &is_app);
+  int rv = sceAppInstUtilGetTitleIdFromPkg(path, title_id, &is_app);
   if (rv != 0) {
     append_hex(detail, detail_size, "title id lookup ", (unsigned)rv);
     return 0;
@@ -145,7 +110,7 @@ int install_package(const char* path, char* detail, int detail_size) {
 
   worker_stage("user");
   int user_id = -1;
-  rv = g_get_user(&user_id);
+  rv = sceUserServiceGetForegroundUser(&user_id);
   if (rv != 0 || user_id < 0) {
     copy_text(detail, "no user to install for", detail_size);
     return 0;
@@ -181,13 +146,13 @@ int install_package(const char* path, char* detail, int detail_size) {
 
   worker_stage("register");
   int task = -1;
-  rv = g_register(&params, &task);
+  rv = sceBgftServiceIntDownloadRegisterTaskByStorageEx(&params, &task);
   if (rv != 0) {
     append_hex(detail, detail_size, "register ", (unsigned)rv);
     return 0;
   }
   worker_stage("start");
-  rv = g_start(task);
+  rv = sceBgftServiceDownloadStartTask(task);
   if (rv != 0) {
     append_hex(detail, detail_size, "start ", (unsigned)rv);
     return 0;

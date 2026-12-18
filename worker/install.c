@@ -3,11 +3,17 @@
 #include <file.h>
 
 // Resolved from the host process at load time (libkernel exports them).
-extern void* dlopen(const char* path, int mode);
-extern void* dlsym(void* handle, const char* name);
+extern int sceSysmoduleLoadModuleInternal(unsigned id);
+extern int sceKernelGetModuleList(int* modules, unsigned capacity, unsigned long* count);
+extern int sceKernelDlsym(int handle, const char* name, void** symbol);
 
 // Breadcrumb writer from main.c: names the call that hangs.
 void worker_stage(const char* name);
+
+// Internal sysmodule ids.
+#define SYS_USER_SERVICE 0x80000011u
+#define SYS_APP_INST_UTIL 0x80000014u
+#define SYS_BGFT 0x8000002Au
 
 // ABI copied from DPI's payload (marcussacana/DirectPackageInstaller, GPL-3).
 typedef struct { void* heap; unsigned long size; } BgftInitParams;
@@ -67,35 +73,51 @@ static void append_hex(char* detail, int detail_size, const char* prefix, unsign
   copy_text(detail, text, detail_size);
 }
 
+static void* find_symbol(const char* name) {
+  int modules[256];
+  unsigned long count = 0;
+  if (sceKernelGetModuleList(modules, 256, &count) < 0) return NULL;
+  for (unsigned long i = 0; i < count && i < 256; ++i) {
+    void* symbol = NULL;
+    if (sceKernelDlsym(modules[i], name, &symbol) == 0 && symbol) return symbol;
+  }
+  return NULL;
+}
+
+static void missing(char* detail, int detail_size, const char* name) {
+  char text[96];
+  int n = 0;
+  const char* prefix = "missing ";
+  while (prefix[n]) { text[n] = prefix[n]; ++n; }
+  for (int i = 0; name[i] && n < 90; ++i) text[n++] = name[i];
+  text[n] = 0;
+  copy_text(detail, text, detail_size);
+}
+
 static int ensure_ready(void) {
   if (g_state == 1) return 1;
   if (g_state == -1) return 0;
 
-  worker_stage("dl-user");
-  void* user = dlopen("/system/common/lib/libSceUserService.sprx", 0);
-  worker_stage("dl-appinst");
-  void* appinst = dlopen("/system/common/lib/libSceAppInstUtil.sprx", 0);
-  worker_stage("dl-bgft");
-  void* bgft = dlopen("/system/common/lib/libSceBgft.sprx", 0);
-  worker_stage("dl-done");
-  if (!user || !appinst || !bgft) {
-    copy_text(g_error, "cannot open the install libraries", sizeof(g_error));
-    g_state = -1;
-    return 0;
-  }
+  // dlopen deadlocks in a payload; load by sysmodule id instead.
+  worker_stage("mod-user");
+  sceSysmoduleLoadModuleInternal(SYS_USER_SERVICE);
+  worker_stage("mod-appinst");
+  sceSysmoduleLoadModuleInternal(SYS_APP_INST_UTIL);
+  worker_stage("mod-bgft");
+  sceSysmoduleLoadModuleInternal(SYS_BGFT);
+  worker_stage("mod-done");
 
-  g_get_user = (GetUserFn)dlsym(user, "sceUserServiceGetForegroundUser");
-  AppInstInitFn appinst_init = (AppInstInitFn)dlsym(appinst, "sceAppInstUtilInitialize");
-  g_title_from_pkg = (GetTitleIdFn)dlsym(appinst, "sceAppInstUtilGetTitleIdFromPkg");
-  InitFn bgft_init = (InitFn)dlsym(bgft, "sceBgftServiceIntInit");
-  g_register = (RegisterExFn)dlsym(bgft, "sceBgftServiceIntDownloadRegisterTaskByStorageEx");
-  g_start = (StartFn)dlsym(bgft, "sceBgftServiceDownloadStartTask");
-  if (!g_get_user || !appinst_init || !g_title_from_pkg || !bgft_init || !g_register ||
-      !g_start) {
-    copy_text(g_error, "the install libraries lack functions", sizeof(g_error));
-    g_state = -1;
-    return 0;
-  }
+  g_get_user = (GetUserFn)find_symbol("sceUserServiceGetForegroundUser");
+  AppInstInitFn appinst_init = (AppInstInitFn)find_symbol("sceAppInstUtilInitialize");
+  g_title_from_pkg = (GetTitleIdFn)find_symbol("sceAppInstUtilGetTitleIdFromPkg");
+  InitFn bgft_init = (InitFn)find_symbol("sceBgftServiceIntInit");
+  g_register = (RegisterExFn)find_symbol("sceBgftServiceIntDownloadRegisterTaskByStorageEx");
+  g_start = (StartFn)find_symbol("sceBgftServiceDownloadStartTask");
+  worker_stage("sym-done");
+
+  if (!g_get_user) { copy_text(g_error, "missing user service", sizeof(g_error)); g_state = -1; return 0; }
+  if (!appinst_init || !g_title_from_pkg) { copy_text(g_error, "missing app inst util", sizeof(g_error)); g_state = -1; return 0; }
+  if (!bgft_init || !g_register || !g_start) { copy_text(g_error, "missing bgft", sizeof(g_error)); g_state = -1; return 0; }
 
   worker_stage("appinst-init");
   int rv = appinst_init();

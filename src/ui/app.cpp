@@ -182,7 +182,17 @@ void handle_input(AppState& s, const InputState& in) {
         if (in.confirm) {
           const std::vector<DownloadJob> jobs = s.queue->snapshot();
           const DownloadJob& job = jobs[s.download_index];
-          if (job.state == JobState::Done && is_package_filename(job.save_path)) {
+          if (job.state == JobState::Failed) {
+            const int id = job.id;
+            s.queue->update(id, [](DownloadJob& j) {
+              j.state = JobState::Queued;
+              j.error.clear();
+              j.note.clear();
+              j.done_bytes = 0;
+              j.speed_bps = 0;
+            });
+            s.toast = "Retrying " + job.display_name;
+          } else if (job.state == JobState::Done && is_package_filename(job.save_path)) {
             if (!s.worker_running) {
               s.toast = "Start the worker first (Options)";
             } else if (send_worker_command({WorkerCommand::Kind::Install, job.save_path})) {
@@ -304,6 +314,13 @@ void draw_downloads(AppState& s) {
 
   text_at(ImVec2(min.x + 30, min.y + 18), s.worker_running ? "WORKER: RUNNING" : "WORKER: STOPPED",
           s.worker_running ? IM_COL32(125, 216, 125, 255) : theme::kDim, g_font_small);
+  {
+    char count_text[32];
+    std::snprintf(count_text, sizeof(count_text), "%u ITEM%s", static_cast<unsigned>(jobs.size()),
+                  jobs.size() == 1 ? "" : "S");
+    const float count_w = text_width(g_font_small, count_text);
+    text_at(ImVec2(max.x - 30 - count_w, min.y + 18), count_text, theme::kDim, g_font_small);
+  }
 
   if (jobs.empty()) {
     theme::ghost_sprite(dl, ImVec2(cx - 45, min.y + 80), 6.0f, theme::kGhostPink);
@@ -317,13 +334,36 @@ void draw_downloads(AppState& s) {
   for (const DownloadJob& job : jobs) {
     if (shown >= 6) break;
     const bool selected = shown++ == s.download_index;
-    if (selected) theme::cursor(dl, ImVec2(min.x + 26, y + 2), 18.0f, theme::kAccent);
+    if (selected) {
+      // Unmistakable selection: a band behind the row plus the cursor.
+      dl->AddRectFilled(ImVec2(min.x + 14, y - 6), ImVec2(max.x - 14, y + 90),
+                        IM_COL32(255, 210, 63, 26));
+      dl->AddRectFilled(ImVec2(min.x + 14, y - 6), ImVec2(min.x + 18, y + 90),
+                        theme::kAccent);
+      theme::cursor(dl, ImVec2(min.x + 26, y + 2), 18.0f, theme::kAccent);
+    }
     text_at(ImVec2(min.x + 60, y), job.display_name.c_str(),
             selected ? theme::kAccent : theme::kText, g_font_body);
-    if (selected && job.state == JobState::Done && is_package_filename(job.save_path)) {
-      const char* hint = s.worker_running ? "X INSTALL" : "START WORKER TO INSTALL";
+
+    if (selected) {
+      const char* hint = nullptr;
+      ImU32 hint_color = theme::kAccent;
+      if (job.state == JobState::Done && is_package_filename(job.save_path)) {
+        hint = s.worker_running ? "X INSTALL" : "START WORKER TO INSTALL";
+      } else if (job.state == JobState::Failed) {
+        hint = "X RETRY";
+      } else if (job.state == JobState::PasswordRequired) {
+        hint = "SET PASSWORD ON WEB PAGE";
+        hint_color = theme::kDim;
+      } else if (job.state == JobState::Downloading || job.state == JobState::Resolving) {
+        hint = "IN PROGRESS";
+        hint_color = theme::kDim;
+      } else {
+        hint = "WAITING";
+        hint_color = theme::kDim;
+      }
       const float hint_w = text_width(g_font_small, hint);
-      text_at(ImVec2(max.x - 30 - hint_w, y + 2), hint, theme::kAccent, g_font_small);
+      text_at(ImVec2(max.x - 30 - hint_w, y + 2), hint, hint_color, g_font_small);
     }
 
     const ImVec2 bar_min(min.x + 60, y + 34);

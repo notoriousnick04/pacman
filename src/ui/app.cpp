@@ -41,8 +41,6 @@
 #define PACMAN_BUILD_ID "dev"
 #endif
 
-// Read by the operator new override in ps4_new.cpp when an allocation fails.
-extern const char* g_alloc_phase;
 void heap_check_all();
 
 namespace {
@@ -460,13 +458,7 @@ int run_app() {
 
   AppState state;
   state.config = config_load(config_path());
-  app_log("config loaded, key=%d single=%d freezeui=%d conns=%d serialize=%d",
-          state.config.torboxApiKey.empty() ? 0 : 1, state.config.singleConnection ? 1 : 0,
-          state.config.freezeUiWhileDownloading ? 1 : 0, state.config.parallelConnections,
-          state.config.serializeHttpSetup ? 1 : 0);
-  http_set_single_connection(state.config.singleConnection);
-  http_set_parallel_connections(state.config.parallelConnections);
-  http_set_serialize_setup(state.config.serializeHttpSetup);
+  app_log("config loaded, key=%d", state.config.torboxApiKey.empty() ? 0 : 1);
   const std::string ca_bundle = find_asset("assets/cacert.pem");
   const HttpRequestFn request = make_platform_request(ca_bundle, state.config.insecureTls);
   const HttpDownloadFn download = make_platform_download(ca_bundle, state.config.insecureTls);
@@ -616,7 +608,6 @@ int run_app() {
 
     if (dirty) {
       const Uint32 ui_start = SDL_GetTicks();
-      g_alloc_phase = "imgui-newframe";
       ImGui_ImplSDL2_NewFrame();
       soft_renderer_new_frame();
       ImGui::NewFrame();
@@ -626,10 +617,8 @@ int run_app() {
       if (screen_before != state.screen) {
         app_log("screen: %d", static_cast<int>(state.screen));
       }
-      g_alloc_phase = "draw";
       draw(state);
 
-      g_alloc_phase = "imgui-render";
       ImGui::Render();
       perf_ui += SDL_GetTicks() - ui_start;
       static bool logged_first_frame = false;
@@ -637,9 +626,7 @@ int run_app() {
         app_log("first frame rendered");
         logged_first_frame = true;
       }
-      g_alloc_phase = "soft-render";
       soft_renderer_render_draw_data(ImGui::GetDrawData());
-      g_alloc_phase = "present";
       const Uint32 present_start = SDL_GetTicks();
       SDL_RenderPresent(renderer);
       perf_present += SDL_GetTicks() - present_start;
@@ -659,7 +646,6 @@ int run_app() {
         perf_frames = 0;
       }
       dirty = false;
-      g_alloc_phase = "idle";
     } else {
       SDL_Delay(10);
     }
@@ -679,8 +665,7 @@ int run_app() {
           }
         }
       }
-      if ((active || had_active) && SDL_GetTicks() - last_queue_redraw >= 250 &&
-          !state.config.freezeUiWhileDownloading) {
+      if ((active || had_active) && SDL_GetTicks() - last_queue_redraw >= 250) {
         last_queue_redraw = SDL_GetTicks();
         dirty = true;
       }
@@ -695,7 +680,6 @@ int run_app() {
 
     ++heartbeat_frames;
     if (SDL_GetTicks() - heartbeat_last >= 1000) {
-      heap_check_all();
       app_log("alive: %u ms, %d frames, screen=%d", SDL_GetTicks() - heartbeat_last,
               heartbeat_frames, static_cast<int>(state.screen));
       heartbeat_last = SDL_GetTicks();

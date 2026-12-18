@@ -14,8 +14,6 @@
 #include "core/torbox.hpp"
 #include "core/web_form.hpp"
 
-extern const char* g_alloc_phase;
-
 namespace {
 
 std::thread g_worker_thread;
@@ -47,7 +45,6 @@ void set_failed(DownloadQueue& queue, int id, const std::string& message) {
 
 bool transfer(DownloadQueue& queue, int id, const std::string& url, const std::string& dest,
               unsigned long offset, SpeedMeter& meter) {
-  g_alloc_phase = "worker-transfer";
   const std::string part = dest + ".part";
   auto attempt = [&]() {
     return g_download(
@@ -114,7 +111,6 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
   create_opts.headers = {{"Authorization", "Bearer " + job.torbox_key},
                          {"Content-Type", "application/x-www-form-urlencoded"}};
   create_opts.body = torbox_create_body(job.source_url, job.password);
-  g_alloc_phase = "worker-torbox";
   HttpResult res = g_request(std::string(torbox_base()) + "/webdl/createwebdownload", create_opts);
   if (!res.ok()) {
     set_failed(queue, job.id,
@@ -145,7 +141,6 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
       set_failed(queue, job.id, "cancelled");
       return;
     }
-    g_alloc_phase = "worker-poll";
     HttpRequestOptions list_opts;
     list_opts.headers = {{"Authorization", "Bearer " + job.torbox_key}};
     HttpResult list_res =
@@ -245,13 +240,11 @@ void worker_loop() {
   app_log("worker: started");
   while (!g_queue->cancelled()) {
     DownloadJob job;
-    g_alloc_phase = "worker-idle";
     if (!g_queue->next_queued(job)) {
       usleep(200 * 1000);
       continue;
     }
     app_log("worker: job %d %s", job.id, job.display_name.c_str());
-    g_alloc_phase = "worker-job";
     process_job(*g_queue, job);
   }
   app_log("worker: stopped");

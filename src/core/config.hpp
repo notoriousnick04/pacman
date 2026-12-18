@@ -6,6 +6,9 @@
 struct Config {
   std::string torboxApiKey;
   bool insecureTls = false;
+  // Diagnostic switches, edited over FTP to bisect console-only crashes.
+  bool singleConnection = false;
+  bool freezeUiWhileDownloading = false;
 };
 
 // Missing file: defaults. Corrupt file: defaults + copy kept at path ".bak".

@@ -39,3 +39,6 @@ using HttpDownloadFn =
 // caBundlePath: PEM file with CA roots. insecure: skip certificate checks.
 HttpRequestFn make_platform_request(const std::string& caBundlePath, bool insecure);
 HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool insecure);
+
+// Diagnostic: force one connection even when the server supports ranges.
+void http_set_single_connection(bool enabled);

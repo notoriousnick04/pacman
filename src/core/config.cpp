@@ -43,6 +43,8 @@ Config config_load(const std::string& path) {
 
   read_string(root, "torboxApiKey", cfg.torboxApiKey);
   read_bool(root, "insecureTls", cfg.insecureTls);
+  read_bool(root, "singleConnection", cfg.singleConnection);
+  read_bool(root, "freezeUiWhileDownloading", cfg.freezeUiWhileDownloading);
 
   cJSON_Delete(root);
   return cfg;
@@ -56,6 +58,8 @@ bool config_save(const Config& cfg, const std::string& path) {
   cJSON* root = cJSON_CreateObject();
   cJSON_AddStringToObject(root, "torboxApiKey", cfg.torboxApiKey.c_str());
   cJSON_AddBoolToObject(root, "insecureTls", cfg.insecureTls);
+  cJSON_AddBoolToObject(root, "singleConnection", cfg.singleConnection);
+  cJSON_AddBoolToObject(root, "freezeUiWhileDownloading", cfg.freezeUiWhileDownloading);
 
   char* text = cJSON_Print(root);
   bool ok = text != nullptr;

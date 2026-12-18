@@ -460,7 +460,10 @@ int run_app() {
 
   AppState state;
   state.config = config_load(config_path());
-  app_log("config loaded, key=%d", state.config.torboxApiKey.empty() ? 0 : 1);
+  app_log("config loaded, key=%d single=%d freezeui=%d",
+          state.config.torboxApiKey.empty() ? 0 : 1, state.config.singleConnection ? 1 : 0,
+          state.config.freezeUiWhileDownloading ? 1 : 0);
+  http_set_single_connection(state.config.singleConnection);
   const std::string ca_bundle = find_asset("assets/cacert.pem");
   const HttpRequestFn request = make_platform_request(ca_bundle, state.config.insecureTls);
   const HttpDownloadFn download = make_platform_download(ca_bundle, state.config.insecureTls);
@@ -673,7 +676,8 @@ int run_app() {
           }
         }
       }
-      if ((active || had_active) && SDL_GetTicks() - last_queue_redraw >= 250) {
+      if ((active || had_active) && SDL_GetTicks() - last_queue_redraw >= 250 &&
+          !state.config.freezeUiWhileDownloading) {
         last_queue_redraw = SDL_GetTicks();
         dirty = true;
       }

@@ -18,3 +18,5 @@ HttpDownloadFn make_platform_download(const std::string& /*caBundlePath*/,
     return res;
   };
 }
+
+void http_set_single_connection(bool /*enabled*/) {}

@@ -53,6 +53,7 @@ struct SceHttpsData {
 
 bool g_ready = false;
 bool g_insecure = false;
+bool g_single_connection = false;
 int g_sslCtx = -1;
 int g_httpCtx = -1;
 std::vector<std::vector<char>> g_caData;    // owns the PEM text
@@ -343,6 +344,8 @@ HttpDownloadResult parallel_download(const std::string& url, const std::string& 
 
 }  // namespace
 
+void http_set_single_connection(bool enabled) { g_single_connection = enabled; }
+
 HttpRequestFn make_platform_request(const std::string& caBundlePath, bool insecure) {
   return [caBundlePath, insecure](const std::string& url,
                                   const HttpRequestOptions& opts) -> HttpResult {
@@ -390,7 +393,7 @@ HttpDownloadFn make_platform_download(const std::string& caBundlePath, bool inse
       if (size > 0) offset = static_cast<unsigned long>(size);
     }
 
-    if (offset == 0) {
+    if (offset == 0 && !g_single_connection) {
       unsigned long total = 0;
       if (probe_range_total(url, caBundlePath, insecure, total) &&
           total > 16ul * 1024 * 1024) {

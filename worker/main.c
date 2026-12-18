@@ -128,8 +128,8 @@ static void write_result(int number, int ok, const char* detail) {
 }
 
 static void handle_command(int number, const char* path) {
-  stage("cmd-read");
   if (read_file(path, g_line, sizeof(g_line)) < 0) return;
+  stage("cmd");
 
   if (str_cmp(g_line, "stop") == 0) {
     write_result(number, 1, "stopped");
@@ -178,24 +178,11 @@ int _main(void) {
     write_file(HEARTBEAT_PATH, beat);
     stage("beat");
 
-    const int fd = open(INBOX_DIR, O_RDONLY, 0);
-    if (fd >= 0) {
-      char entries[2048];
-      int n = 0;
-      while ((n = getdents(fd, entries, sizeof(entries))) > 0) {
-        int pos = 0;
-        while (pos < n) {
-          struct dirent* entry = (struct dirent*)(entries + pos);
-          if (entry->d_reclen == 0) break;
-          if (entry->d_name[0] != '.' && ends_with(entry->d_name, ".cmd")) {
-            stage("found");
-            numbered_path(g_path, INBOX_DIR, str_to_int(entry->d_name), ".cmd");
-            handle_command(str_to_int(entry->d_name), g_path);
-          }
-          pos += entry->d_reclen;
-        }
-      }
-      close(fd);
+    // Probing beats getdents: the SDK's dirent layout does not match the
+    // console kernel's, but open() on a missing path is simply an error.
+    for (int number = 1; number <= 256; ++number) {
+      numbered_path(g_path, INBOX_DIR, number, ".cmd");
+      handle_command(number, g_path);
     }
     stage("scan");
     sceKernelSleep(2);

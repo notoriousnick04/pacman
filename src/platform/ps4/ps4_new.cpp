@@ -15,6 +15,9 @@
 
 const char* g_alloc_phase = "startup";
 
+extern "C" void* __real_malloc(std::size_t);
+extern "C" void __real_free(void*);
+
 namespace {
 
 constexpr uint64_t kCanary = 0x5041434D414E504Bull;  // "PACMANPK"
@@ -55,7 +58,7 @@ void heap_check_all();
 void* operator new(std::size_t size) {
   heap_check_all();  // damage is reported right after the write, not a second later
   const std::size_t request = size ? size : 1;
-  char* raw = static_cast<char*>(std::malloc(sizeof(Header) + request + sizeof(uint64_t)));
+  char* raw = static_cast<char*>(__real_malloc(sizeof(Header) + request + sizeof(uint64_t)));
   if (!raw) {
     app_log("OPERATOR NEW FAILED size=%zu phase=%s tid=%p", size, g_alloc_phase,
             reinterpret_cast<void*>(pthread_self()));
@@ -86,7 +89,7 @@ void operator delete(void* p) noexcept {
             header->size, header->canary != kCanary ? 1 : 0, back != kCanary ? 1 : 0,
             header->phase, g_alloc_phase);
   }
-  std::free(raw);
+  __real_free(raw);
 }
 
 void operator delete[](void* p) noexcept { operator delete(p); }

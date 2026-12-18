@@ -23,7 +23,8 @@ CFLAGS   := --target=x86_64-pc-freebsd12-elf -O2 -fPIC -funwind-tables -MMD -MP 
 CXXFLAGS := $(CFLAGS) -std=gnu++17 -isystem $(TOOLCHAIN)/include/c++/v1 -include time.h \
             -I third_party/imgui -I third_party/imgui/backends -I third_party/qrcodegen -I $(TOOLCHAIN)/include/SDL2
 LDFLAGS  := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr \
-            -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceHttp -lSceSsl -lSceBgft -lSceUserService -lSceSystemService -lSDL2 -lSceAudioOut -lScePad -lSceVideoOut -lSceSysmodule -lSceCommonDialog -lSceNet -lSceNetCtl $(TOOLCHAIN)/lib/crt1.o
+            -L$(TOOLCHAIN)/lib -lc -lkernel -lc++ -lSceHttp -lSceSsl -lSceBgft -lSceUserService -lSceSystemService -lSDL2 -lSceAudioOut -lScePad -lSceVideoOut -lSceSysmodule -lSceCommonDialog -lSceNet -lSceNetCtl $(TOOLCHAIN)/lib/crt1.o \
+            --wrap=malloc --wrap=calloc --wrap=realloc --wrap=free
 
 SRCS := $(shell find src -name '*.cpp' -not -path 'src/platform/host/*')
 OBJS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(SRCS))

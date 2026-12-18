@@ -85,12 +85,20 @@ void write_file(const std::string& path, const std::string& text) {
 
 }  // namespace
 
-int main() {
+namespace {
+
+void park_forever() {
+  for (;;) sleep(60);  // returning into the host process is not safe
+}
+
+}  // namespace
+
+extern "C" int worker_main() {
   ensure_dirs();
 
   unsigned long age = 0;
   if (heartbeat_age_ms(age) && heartbeat_fresh(age)) {
-    return 0;  // another worker is alive
+    park_forever();  // another worker is alive
   }
 
   unsigned counter = 0;
@@ -109,7 +117,7 @@ int main() {
         write_file(std::string(kResults) + "/" + number + ".txt",
                    worker_result_line(true, "stopped"));
         remove(path.c_str());
-        return 0;
+        park_forever();
       } else if (!is_installable_path(cmd.path)) {
         result = worker_result_line(false, "not an installable path");
       } else {

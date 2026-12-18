@@ -7,6 +7,8 @@
 
 #include <unistd.h>
 
+#include <pthread.h>
+
 #include <atomic>
 #include <cstdio>
 #include <cstdint>
@@ -261,6 +263,76 @@ bool probe_range_total(const std::string& url, const std::string& caBundlePath, 
 }
 
 // One file over several connections, each writing its own byte range.
+struct SegmentContext {
+  const std::string* url;
+  const std::string* ca_bundle_path;
+  bool insecure;
+  Segment segment;
+  int fd;
+  unsigned long total;
+  std::atomic<unsigned long>* done;
+  std::atomic<bool>* stop;
+  std::mutex* progress_mutex;
+  const DownloadProgressFn* progress;
+  const CancelFn* cancel;
+  std::mutex* error_mutex;
+  std::string* error;
+
+  void fail(const std::string& message) {
+    std::lock_guard<std::mutex> lock(*error_mutex);
+    if (error->empty()) *error = message;
+    *stop = true;
+  }
+
+  void run() {
+    HttpRequestOptions opts;
+    opts.headers.push_back({"Range", "bytes=" + std::to_string(segment.start) + "-" +
+                                         std::to_string(segment.end - 1)});
+    Request r;
+    std::string open_error;
+    if (!open_request(*url, opts, *ca_bundle_path, insecure, r, open_error)) {
+      close_request(r);
+      fail(open_error);
+      return;
+    }
+    int32_t status = 0;
+    sceHttpGetStatusCode(r.req, &status);
+    if (status != 206) {
+      fail("server stopped honoring ranges");
+      close_request(r);
+      return;
+    }
+
+    std::vector<char> buf(64 * 1024);
+    unsigned long offset = segment.start;
+    int n = 0;
+    while ((n = sceHttpReadData(r.req, buf.data(), static_cast<uint32_t>(buf.size()))) > 0) {
+      if (*stop || (*cancel && (*cancel)())) {
+        *stop = true;
+        break;
+      }
+      if (pwrite(fd, buf.data(), static_cast<size_t>(n), static_cast<off_t>(offset)) != n) {
+        fail("write failed");
+        break;
+      }
+      offset += static_cast<unsigned long>(n);
+      *done += static_cast<unsigned long>(n);
+      if (*progress) {
+        std::lock_guard<std::mutex> lock(*progress_mutex);
+        (*progress)(done->load(), total);
+      }
+    }
+    if (n < 0) fail("read failed");
+    else if (!*stop && offset != segment.end) fail("truncated segment");
+    close_request(r);
+  }
+};
+
+void* segment_thread(void* arg) {
+  static_cast<SegmentContext*>(arg)->run();
+  return nullptr;
+}
+
 HttpDownloadResult parallel_download(const std::string& url, const std::string& destPath,
                                      unsigned long total, const DownloadProgressFn& progress,
                                      const CancelFn& cancel, const std::string& caBundlePath,
@@ -279,64 +351,38 @@ HttpDownloadResult parallel_download(const std::string& url, const std::string& 
   std::atomic<bool> stop{false};
   std::mutex progress_mutex;
   std::mutex error_mutex;
-  std::string error;
 
-  auto fail = [&](const std::string& message) {
-    std::lock_guard<std::mutex> lock(error_mutex);
-    if (error.empty()) error = message;
-    stop = true;
-  };
-
-  std::vector<std::thread> threads;
+  std::vector<SegmentContext> contexts;
+  contexts.reserve(segments.size());
   for (const Segment& seg : segments) {
-    threads.emplace_back([&, seg]() {
-      HttpRequestOptions opts;
-      opts.headers.push_back({"Range", "bytes=" + std::to_string(seg.start) + "-" +
-                                           std::to_string(seg.end - 1)});
-      Request r;
-      std::string open_error;
-      if (!open_request(url, opts, caBundlePath, insecure, r, open_error)) {
-        close_request(r);
-        fail(open_error);
-        return;
-      }
-      int32_t status = 0;
-      sceHttpGetStatusCode(r.req, &status);
-      if (status != 206) {
-        fail("server stopped honoring ranges");
-        close_request(r);
-        return;
-      }
-
-      std::vector<char> buf(64 * 1024);
-      unsigned long offset = seg.start;
-      int n = 0;
-      while ((n = sceHttpReadData(r.req, buf.data(), static_cast<uint32_t>(buf.size()))) > 0) {
-        if (stop || (cancel && cancel())) {
-          stop = true;
-          break;
-        }
-        if (pwrite(fd, buf.data(), static_cast<size_t>(n), static_cast<off_t>(offset)) != n) {
-          fail("write failed");
-          break;
-        }
-        offset += static_cast<unsigned long>(n);
-        done += static_cast<unsigned long>(n);
-        if (progress) {
-          std::lock_guard<std::mutex> lock(progress_mutex);
-          progress(done.load(), total);
-        }
-      }
-      if (n < 0) fail("read failed");
-      else if (!stop && offset != seg.end) fail("truncated segment");
-      close_request(r);
-    });
+    contexts.push_back({&url, &caBundlePath, insecure, seg, fd, total,
+                        &done, &stop, &progress_mutex, &progress, &cancel,
+                        &error_mutex, &res.error});
   }
-  for (std::thread& t : threads) t.join();
+
+  // Full-size stacks: the default thread stack is small and the SCE HTTP
+  // call chain is deep - an overflow here lands in the heap, which has no
+  // guard page and shows up much later as allocator corruption.
+  pthread_attr_t attr;
+  pthread_attr_init(&attr);
+  pthread_attr_setstacksize(&attr, 1024 * 1024);
+  std::vector<pthread_t> threads;
+  for (SegmentContext& ctx : contexts) {
+    pthread_t thread;
+    if (pthread_create(&thread, &attr, segment_thread, &ctx) == 0) {
+      threads.push_back(thread);
+    } else {
+      std::lock_guard<std::mutex> lock(error_mutex);
+      if (res.error.empty()) res.error = "could not start a download thread";
+      stop = true;
+    }
+  }
+  pthread_attr_destroy(&attr);
+  for (pthread_t thread : threads) pthread_join(thread, nullptr);
   std::fclose(f);
 
   if (stop) {
-    res.error = error.empty() ? "cancelled" : error;
+    if (res.error.empty()) res.error = "cancelled";
   }
   res.ok = res.error.empty();
   return res;

@@ -1,11 +1,9 @@
 #pragma once
 #include "ui/app.hpp"
 
-enum class FlowAction { None, StartWorker };
-
 // Acts on s.optionsIndex.
-FlowAction options_activate(AppState& s);
+void options_activate(AppState& s);
 
 // The options menu entries, in the order flow.cpp handles them.
-constexpr int kOptionsCount = 2;
+constexpr int kOptionsCount = 1;
 extern const char* const kOptions[kOptionsCount];

@@ -29,7 +29,6 @@
 #include "core/web_form.hpp"
 #include "platform/ps4/ps4_server.hpp"
 #include "platform/ps4/ps4_worker.hpp"
-#include "platform/ps4/ps4_worker_ctl.hpp"
 #include "ui/flow.hpp"
 #include "ui/input.hpp"
 #include "ui/qr.hpp"
@@ -173,52 +172,12 @@ void centered_text(float y, const char* text, ImU32 color, ImFont* font) {
 
 void handle_input(AppState& s, const InputState& in) {
   switch (s.screen) {
-    case Screen::Downloads: {
-      const int count = s.queue ? static_cast<int>(s.queue->snapshot().size()) : 0;
-      if (count > 0) {
-        if (s.download_index >= count) s.download_index = count - 1;
-        if (in.down) s.download_index = (s.download_index + 1) % count;
-        if (in.up) s.download_index = (s.download_index + count - 1) % count;
-        if (in.confirm) {
-          const std::vector<DownloadJob> jobs = s.queue->snapshot();
-          const DownloadJob& job = jobs[s.download_index];
-          if (job.state == JobState::Failed) {
-            const int id = job.id;
-            s.queue->update(id, [](DownloadJob& j) {
-              j.state = JobState::Queued;
-              j.error.clear();
-              j.note.clear();
-              j.done_bytes = 0;
-              j.speed_bps = 0;
-            });
-            s.toast = "Retrying " + job.display_name;
-          } else if (job.state == JobState::Done && is_package_filename(job.save_path)) {
-            if (!s.worker_running) {
-              s.toast = "Start the worker first (Options)";
-            } else if (s.pending_command >= 0) {
-              s.toast = "Waiting for the worker to answer";
-            } else {
-              const int number =
-                  send_worker_command({WorkerCommand::Kind::Install, job.save_path});
-              if (number > 0) {
-                s.pending_command = number;
-                s.pending_since = SDL_GetTicks();
-                s.toast = "Install requested";
-                const int id = job.id;
-                s.queue->update(id, [](DownloadJob& j) { j.note = "install requested"; });
-              } else {
-                s.toast = "Could not reach the worker";
-              }
-            }
-          }
-        }
-      }
+    case Screen::Downloads:
       if (in.menu) {
         s.screen = Screen::Options;
         s.optionsIndex = 0;
       }
       break;
-    }
     case Screen::Options: {
       if (in.down) s.optionsIndex = (s.optionsIndex + 1) % kOptionsCount;
       if (in.up) s.optionsIndex = (s.optionsIndex + kOptionsCount - 1) % kOptionsCount;
@@ -227,15 +186,7 @@ void handle_input(AppState& s, const InputState& in) {
         break;
       }
       if (in.confirm) {
-        const FlowAction action = options_activate(s);
-        if (action == FlowAction::StartWorker) {
-          std::string error;
-          if (send_worker_payload(find_asset("assets/pacman-worker.elf"), error)) {
-            s.toast = "Worker sent - enabling PayLoader first if it fails";
-          } else {
-            s.toast = error;
-          }
-        }
+        options_activate(s);
       }
       break;
     }
@@ -320,8 +271,6 @@ void draw_downloads(AppState& s) {
   const std::vector<DownloadJob> jobs = s.queue ? s.queue->snapshot() : std::vector<DownloadJob>{};
   const float cx = (min.x + max.x) / 2;
 
-  text_at(ImVec2(min.x + 30, min.y + 18), s.worker_running ? "WORKER: RUNNING" : "WORKER: STOPPED",
-          s.worker_running ? IM_COL32(125, 216, 125, 255) : theme::kDim, g_font_small);
   {
     char count_text[32];
     std::snprintf(count_text, sizeof(count_text), "%u ITEM%s", static_cast<unsigned>(jobs.size()),
@@ -341,41 +290,8 @@ void draw_downloads(AppState& s) {
   int shown = 0;
   for (const DownloadJob& job : jobs) {
     if (shown >= 6) break;
-    const bool selected = shown++ == s.download_index;
-    if (selected) {
-      // Unmistakable selection: a band behind the row plus the cursor.
-      dl->AddRectFilled(ImVec2(min.x + 14, y - 6), ImVec2(max.x - 14, y + 90),
-                        IM_COL32(255, 210, 63, 26));
-      dl->AddRectFilled(ImVec2(min.x + 14, y - 6), ImVec2(min.x + 18, y + 90),
-                        theme::kAccent);
-      theme::cursor(dl, ImVec2(min.x + 26, y + 2), 18.0f, theme::kAccent);
-    }
-    text_at(ImVec2(min.x + 60, y), job.display_name.c_str(),
-            selected ? theme::kAccent : theme::kText, g_font_body);
-
-    if (selected) {
-      const char* hint = nullptr;
-      ImU32 hint_color = theme::kAccent;
-      if (s.pending_command >= 0) {
-        hint = "WAITING FOR WORKER";
-        hint_color = theme::kDim;
-      } else if (job.state == JobState::Done && is_package_filename(job.save_path)) {
-        hint = s.worker_running ? "X INSTALL" : "START WORKER TO INSTALL";
-      } else if (job.state == JobState::Failed) {
-        hint = "X RETRY";
-      } else if (job.state == JobState::PasswordRequired) {
-        hint = "SET PASSWORD ON WEB PAGE";
-        hint_color = theme::kDim;
-      } else if (job.state == JobState::Downloading || job.state == JobState::Resolving) {
-        hint = "IN PROGRESS";
-        hint_color = theme::kDim;
-      } else {
-        hint = "WAITING";
-        hint_color = theme::kDim;
-      }
-      const float hint_w = text_width(g_font_small, hint);
-      text_at(ImVec2(max.x - 30 - hint_w, y + 2), hint, hint_color, g_font_small);
-    }
+    ++shown;
+    text_at(ImVec2(min.x + 60, y), job.display_name.c_str(), theme::kText, g_font_body);
 
     const ImVec2 bar_min(min.x + 60, y + 34);
     const ImVec2 bar_max(max.x - 60, y + 52);
@@ -685,30 +601,12 @@ int run_app() {
       dirty = true;
     }
 
-    // Worker liveness and install results, checked twice a second-ish.
+    // Queue state is written back at most every second.
     {
-      static uint32_t last_worker_check = 0;
-      static bool last_worker_state = false;
-      if (SDL_GetTicks() - last_worker_check >= 1000) {
-        last_worker_check = SDL_GetTicks();
-        const bool alive = worker_alive();
-        if (alive != last_worker_state) {
-          last_worker_state = alive;
-          state.worker_running = alive;
-          dirty = true;
-        }
+      static uint32_t last_save_check = 0;
+      if (SDL_GetTicks() - last_save_check >= 1000) {
+        last_save_check = SDL_GetTicks();
         queue.save_if_dirty();
-        std::string result;
-        if (poll_worker_result(result)) {
-          state.toast = result;
-          state.pending_command = -1;
-          dirty = true;
-        }
-        if (state.pending_command >= 0 && SDL_GetTicks() - state.pending_since > 20000) {
-          state.pending_command = -1;
-          state.toast = "The worker did not answer - restart it";
-          dirty = true;
-        }
       }
     }
 

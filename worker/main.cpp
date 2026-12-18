@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "core/worker_ipc.hpp"
+#include "install.hpp"
 
 namespace {
 
@@ -82,9 +83,6 @@ void write_file(const std::string& path, const std::string& text) {
   std::fclose(f);
 }
 
-// Task 3 fills this in.
-std::string install_package(const std::string& path);
-
 }  // namespace
 
 int main() {
@@ -115,7 +113,9 @@ int main() {
       } else if (!is_installable_path(cmd.path)) {
         result = worker_result_line(false, "not an installable path");
       } else {
-        result = worker_result_line(true, install_package(cmd.path));
+        std::string detail;
+        const bool ok = install_package(cmd.path, detail);
+        result = worker_result_line(ok, detail);
       }
 
       write_file(std::string(kResults) + "/" + number + ".txt", result);
@@ -124,9 +124,3 @@ int main() {
     sleep(2);
   }
 }
-
-namespace {
-
-std::string install_package(const std::string&) { return "not implemented"; }
-
-}  // namespace

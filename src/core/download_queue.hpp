@@ -20,6 +20,7 @@ struct DownloadJob {
   std::string note;   // progress hint, e.g. "torbox: downloading"
   std::string error;
   std::string torbox_key;
+  std::string password;  // hoster password, sent to TorBox
 };
 
 // Basename + character whitelist; "download.bin" when nothing is left.
@@ -43,7 +44,8 @@ class DownloadQueue {
  public:
   DownloadQueue(std::string pkg_dir, std::string downloads_dir);
 
-  int submit(const std::string& source_url, const std::string& torbox_key);
+  int submit(const std::string& source_url, const std::string& torbox_key,
+             const std::string& password = "");
 
   std::vector<DownloadJob> snapshot() const;
 

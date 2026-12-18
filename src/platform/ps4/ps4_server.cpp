@@ -308,7 +308,8 @@ void handle_client(SocketId fd) {
     if (head.path == base + "/submit-links") {
       auto it = fields.find("links");
       if (it != fields.end() && !it->second.empty() && g_handlers.submit_links) {
-        g_handlers.submit_links(it->second);
+        auto pw = fields.find("password");
+        g_handlers.submit_links(it->second, pw == fields.end() ? "" : pw->second);
       }
       redirect(fd, base + "/");
       return;

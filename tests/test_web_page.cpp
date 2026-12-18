@@ -19,3 +19,7 @@ TEST(code_page_prompts_for_code) {
   CHECK(page.find("WRONG CODE") == std::string::npos);
   CHECK(render_code_page(true).find("WRONG CODE") != std::string::npos);
 }
+
+TEST(page_has_optional_password_field) {
+  CHECK(render_page("t", false, "").find("name=\"password\"") != std::string::npos);
+}

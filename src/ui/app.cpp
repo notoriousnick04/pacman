@@ -96,6 +96,7 @@ enum class WebCommandKind { SetKey, SubmitLinks };
 struct WebCommand {
   WebCommandKind kind;
   std::string value;
+  std::string password;
 };
 std::mutex g_web_mutex;
 std::vector<WebCommand> g_web_commands;
@@ -475,9 +476,9 @@ int run_app() {
     std::lock_guard<std::mutex> lock(g_web_mutex);
     g_web_commands.push_back({WebCommandKind::SetKey, key});
   };
-  handlers.submit_links = [](const std::string& links) {
+  handlers.submit_links = [](const std::string& links, const std::string& password) {
     std::lock_guard<std::mutex> lock(g_web_mutex);
-    g_web_commands.push_back({WebCommandKind::SubmitLinks, links});
+    g_web_commands.push_back({WebCommandKind::SubmitLinks, links, password});
   };
   handlers.key_set = [] { return g_key_set_snapshot.load(); };
   handlers.queue_rows_html = [&queue] {
@@ -543,7 +544,7 @@ int run_app() {
             const size_t e = line.find_last_not_of(" \t\r");
             line = b == std::string::npos ? "" : line.substr(b, e - b + 1);
             if (!line.empty()) {
-              queue.submit(line, state.config.torboxApiKey);
+              queue.submit(line, state.config.torboxApiKey, command.password);
               ++count;
             }
             if (eol == std::string::npos) break;

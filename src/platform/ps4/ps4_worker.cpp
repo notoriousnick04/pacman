@@ -113,7 +113,7 @@ void process_job(DownloadQueue& queue, DownloadJob job) {
   create_opts.method = "POST";
   create_opts.headers = {{"Authorization", "Bearer " + job.torbox_key},
                          {"Content-Type", "application/x-www-form-urlencoded"}};
-  create_opts.body = torbox_create_body(job.source_url);
+  create_opts.body = torbox_create_body(job.source_url, job.password);
   g_alloc_phase = "worker-torbox";
   HttpResult res = g_request(std::string(torbox_base()) + "/webdl/createwebdownload", create_opts);
   if (!res.ok()) {

@@ -88,3 +88,9 @@ TEST(routes_by_final_name) {
   CHECK_EQ(destination_dir("game.pkg", "/data/pkg", "/data/dl"), std::string("/data/pkg"));
   CHECK_EQ(destination_dir("movie.mp4", "/data/pkg", "/data/dl"), std::string("/data/dl"));
 }
+
+TEST(submit_stores_password) {
+  DownloadQueue q("/p", "/d");
+  q.submit("https://x/1.pkg", "key", "secret");
+  CHECK_EQ(q.snapshot()[0].password, std::string("secret"));
+}

@@ -40,3 +40,9 @@ TEST(parses_requestdl_url) {
   CHECK(torbox_parse_requestdl(kRequestdlOk, url, err));
   CHECK_EQ(url, std::string("https://cdn.torbox.app/x?token=1"));
 }
+
+TEST(create_body_includes_password) {
+  CHECK_EQ(torbox_create_body("https://x/a b", "p@ss word"),
+           std::string("link=https%3A%2F%2Fx%2Fa+b&password=p%40ss+word"));
+  CHECK_EQ(torbox_create_body("https://x/a"), std::string("link=https%3A%2F%2Fx%2Fa"));
+}

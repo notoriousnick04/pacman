@@ -96,7 +96,8 @@ std::string unique_path(const std::string& dir, const std::string& name,
 DownloadQueue::DownloadQueue(std::string pkg_dir, std::string downloads_dir)
     : pkg_dir_(std::move(pkg_dir)), downloads_dir_(std::move(downloads_dir)) {}
 
-int DownloadQueue::submit(const std::string& source_url, const std::string& torbox_key) {
+int DownloadQueue::submit(const std::string& source_url, const std::string& torbox_key,
+                          const std::string& password) {
   const std::string name = filename_from_url(source_url);
   std::lock_guard<std::mutex> lock(mutex_);
 
@@ -117,6 +118,7 @@ int DownloadQueue::submit(const std::string& source_url, const std::string& torb
   job.source_url = source_url;
   job.display_name = name;
   job.torbox_key = torbox_key;
+  job.password = password;
   job.save_path = unique_path(destination_dir(name, pkg_dir_, downloads_dir_), name, taken);
   job.id = next_id_++;
   jobs_.push_back(job);

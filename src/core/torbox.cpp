@@ -57,7 +57,11 @@ bool envelope_ok(cJSON* root, std::string& error) {
 
 const char* torbox_base() { return "https://api.torbox.app/v1/api"; }
 
-std::string torbox_create_body(const std::string& link) { return "link=" + urlencode(link); }
+std::string torbox_create_body(const std::string& link, const std::string& password) {
+  std::string body = "link=" + urlencode(link);
+  if (!password.empty()) body += "&password=" + urlencode(password);
+  return body;
+}
 
 bool torbox_parse_create(const std::string& json, long& web_id, std::string& error) {
   cJSON* root = cJSON_Parse(json.c_str());

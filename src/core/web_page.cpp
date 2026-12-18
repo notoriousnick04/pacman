@@ -46,6 +46,7 @@ std::string render_page(const std::string& token, bool key_set,
        << "<h2>LINKS (ONE PER LINE)</h2>\n"
        << "<form method=\"post\" action=\"/" << token << "/submit-links\">"
        << "<textarea name=\"links\" placeholder=\"https://.../file.pkg\"></textarea>"
+       << "<input name=\"password\" placeholder=\"password (optional, for protected links)\">"
        << "<button type=\"submit\">DOWNLOAD</button></form>\n"
        << "<div class=\"hint\">.pkg files land in /data/pkg and are install-ready "
           "(Debug Settings &gt; Package Installer).</div>\n"

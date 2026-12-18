@@ -19,8 +19,9 @@ int main() {
   handlers.set_key = [](const std::string& key) {
     std::printf("preview: key submitted: %s\n", key.c_str());
   };
-  handlers.submit_links = [&queue](const std::string& links) {
-    std::printf("preview: links submitted:\n%s\n", links.c_str());
+  handlers.submit_links = [&queue](const std::string& links, const std::string& password) {
+    std::printf("preview: links submitted (password %s):\n%s\n",
+                password.empty() ? "none" : "set", links.c_str());
     size_t pos = 0;
     while (pos < links.size()) {
       const size_t eol = links.find('\n', pos);

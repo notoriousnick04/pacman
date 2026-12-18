@@ -2,6 +2,9 @@
 
 #include <cctype>
 #include <filesystem>
+#include <fstream>
+
+#include "cJSON.h"
 
 namespace {
 
@@ -104,8 +107,11 @@ std::string unique_path(const std::string& dir, const std::string& name,
   return candidate;
 }
 
-DownloadQueue::DownloadQueue(std::string pkg_dir, std::string downloads_dir)
-    : pkg_dir_(std::move(pkg_dir)), downloads_dir_(std::move(downloads_dir)) {}
+DownloadQueue::DownloadQueue(std::string pkg_dir, std::string downloads_dir,
+                             std::string state_path)
+    : pkg_dir_(std::move(pkg_dir)),
+      downloads_dir_(std::move(downloads_dir)),
+      state_path_(std::move(state_path)) {}
 
 int DownloadQueue::submit(const std::string& source_url, const std::string& torbox_key,
                           const std::string& password) {
@@ -133,6 +139,7 @@ int DownloadQueue::submit(const std::string& source_url, const std::string& torb
   job.save_path = unique_path(destination_dir(name, pkg_dir_, downloads_dir_), name, taken);
   job.id = next_id_++;
   jobs_.push_back(job);
+  dirty_ = true;
   return job.id;
 }
 
@@ -146,6 +153,7 @@ bool DownloadQueue::next_queued(DownloadJob& out) {
   for (DownloadJob& job : jobs_) {
     if (job.state == JobState::Queued) {
       job.state = JobState::Resolving;
+      dirty_ = true;
       out = job;
       return true;
     }
@@ -157,7 +165,9 @@ void DownloadQueue::update(int id, const std::function<void(DownloadJob&)>& fn) 
   std::lock_guard<std::mutex> lock(mutex_);
   for (DownloadJob& job : jobs_) {
     if (job.id == id) {
+      const JobState before = job.state;
       fn(job);
+      if (job.state != before) dirty_ = true;
       return;
     }
   }
@@ -171,8 +181,101 @@ void DownloadQueue::set_password(int id, const std::string& password) {
     job.error.clear();
     job.note.clear();
     job.state = JobState::Queued;
+    dirty_ = true;
     return;
   }
+}
+
+void DownloadQueue::load() {
+  if (state_path_.empty()) return;
+  std::ifstream f(state_path_, std::ios::binary);
+  if (!f) return;
+  std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  cJSON* root = cJSON_Parse(text.c_str());
+  if (!cJSON_IsArray(root)) {
+    cJSON_Delete(root);
+    return;
+  }
+
+  std::lock_guard<std::mutex> lock(mutex_);
+  cJSON* item = nullptr;
+  cJSON_ArrayForEach(item, root) {
+    DownloadJob job;
+    auto number = [&](const char* key, unsigned long& out) {
+      if (cJSON* v = cJSON_GetObjectItemCaseSensitive(item, key); cJSON_IsNumber(v)) {
+        out = static_cast<unsigned long>(v->valuedouble);
+      }
+    };
+    auto integer = [&](const char* key, int& out) {
+      if (cJSON* v = cJSON_GetObjectItemCaseSensitive(item, key); cJSON_IsNumber(v)) {
+        out = v->valueint;
+      }
+    };
+    auto text_field = [&](const char* key, std::string& out) {
+      if (cJSON* v = cJSON_GetObjectItemCaseSensitive(item, key); cJSON_IsString(v)) {
+        out = v->valuestring;
+      }
+    };
+    integer("id", job.id);
+    text_field("source_url", job.source_url);
+    text_field("display_name", job.display_name);
+    text_field("save_path", job.save_path);
+    number("total_bytes", job.total_bytes);
+    number("done_bytes", job.done_bytes);
+    text_field("error", job.error);
+    text_field("note", job.note);
+    text_field("torbox_key", job.torbox_key);
+    text_field("password", job.password);
+    int state = 0;
+    integer("state", state);
+    job.state = static_cast<JobState>(state);
+    // Interrupted transfers restart from zero (partial files are cleaned up).
+    if (job.state == JobState::Resolving || job.state == JobState::Downloading) {
+      job.state = JobState::Queued;
+      job.done_bytes = 0;
+      job.speed_bps = 0;
+      job.error.clear();
+      job.note.clear();
+    }
+    if (job.id >= next_id_) next_id_ = job.id + 1;
+    jobs_.push_back(job);
+  }
+  cJSON_Delete(root);
+}
+
+void DownloadQueue::save_if_dirty() {
+  if (state_path_.empty() || !dirty_.exchange(false)) return;
+
+  std::vector<DownloadJob> jobs;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    jobs = jobs_;
+  }
+
+  cJSON* root = cJSON_CreateArray();
+  for (const DownloadJob& job : jobs) {
+    cJSON* item = cJSON_CreateObject();
+    cJSON_AddNumberToObject(item, "id", job.id);
+    cJSON_AddStringToObject(item, "source_url", job.source_url.c_str());
+    cJSON_AddStringToObject(item, "display_name", job.display_name.c_str());
+    cJSON_AddStringToObject(item, "save_path", job.save_path.c_str());
+    cJSON_AddNumberToObject(item, "total_bytes", static_cast<double>(job.total_bytes));
+    cJSON_AddNumberToObject(item, "done_bytes", static_cast<double>(job.done_bytes));
+    cJSON_AddNumberToObject(item, "state", static_cast<int>(job.state));
+    cJSON_AddStringToObject(item, "error", job.error.c_str());
+    cJSON_AddStringToObject(item, "note", job.note.c_str());
+    cJSON_AddStringToObject(item, "torbox_key", job.torbox_key.c_str());
+    cJSON_AddStringToObject(item, "password", job.password.c_str());
+    cJSON_AddItemToArray(root, item);
+  }
+
+  char* text = cJSON_PrintUnformatted(root);
+  if (text) {
+    std::ofstream f(state_path_, std::ios::binary | std::ios::trunc);
+    f << text;
+    cJSON_free(text);
+  }
+  cJSON_Delete(root);
 }
 
 void DownloadQueue::cancel() { cancel_ = true; }

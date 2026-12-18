@@ -118,3 +118,44 @@ TEST(password_required_job_retries_with_password) {
   CHECK_EQ(updated.password, std::string("hunter2"));
   CHECK(updated.error.empty());
 }
+
+TEST(queue_persists_across_instances) {
+  auto dir = std::filesystem::temp_directory_path() / "pacman_qstate";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  const std::string state = (dir / "queue.json").string();
+  {
+    DownloadQueue q((dir / "pkg").string(), (dir / "dl").string(), state);
+    q.prepare_directories();
+    q.submit("https://x/a.pkg", "key", "pw");
+    q.save_if_dirty();
+  }
+  DownloadQueue q2((dir / "pkg").string(), (dir / "dl").string(), state);
+  q2.load();
+  auto jobs = q2.snapshot();
+  CHECK_EQ(jobs.size(), size_t(1));
+  CHECK_EQ(jobs[0].source_url, std::string("https://x/a.pkg"));
+  CHECK_EQ(jobs[0].password, std::string("pw"));
+  CHECK_EQ(q2.submit("https://x/b.pkg", ""), jobs[0].id + 1);
+}
+
+TEST(interrupted_jobs_requeue_on_load) {
+  auto dir = std::filesystem::temp_directory_path() / "pacman_qstate2";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  const std::string state = (dir / "queue.json").string();
+  {
+    DownloadQueue q((dir / "pkg").string(), (dir / "dl").string(), state);
+    q.prepare_directories();
+    int id = q.submit("https://x/a.pkg", "");
+    DownloadJob job;
+    q.next_queued(job);
+    q.update(id, [](DownloadJob& j) { j.state = JobState::Downloading; j.done_bytes = 99; });
+    q.save_if_dirty();
+  }
+  DownloadQueue q2((dir / "pkg").string(), (dir / "dl").string(), state);
+  q2.load();
+  const DownloadJob& job = q2.snapshot()[0];
+  CHECK(job.state == JobState::Queued);
+  CHECK_EQ(job.done_bytes, 0ul);
+}

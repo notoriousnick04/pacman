@@ -45,7 +45,8 @@ std::string unique_path(const std::string& dir, const std::string& name,
 
 class DownloadQueue {
  public:
-  DownloadQueue(std::string pkg_dir, std::string downloads_dir);
+  // state_path: where the queue is persisted ("" disables persistence).
+  DownloadQueue(std::string pkg_dir, std::string downloads_dir, std::string state_path = "");
 
   int submit(const std::string& source_url, const std::string& torbox_key,
              const std::string& password = "");
@@ -69,9 +70,17 @@ class DownloadQueue {
   const std::string& pkg_dir() const;
   const std::string& downloads_dir() const;
 
+  // Restores saved jobs; interrupted transfers come back Queued.
+  void load();
+
+  // Writes the queue when anything changed since the last save.
+  void save_if_dirty();
+
  private:
   std::string pkg_dir_;
   std::string downloads_dir_;
+  std::string state_path_;
+  std::atomic<bool> dirty_{false};
   mutable std::mutex mutex_;
   std::vector<DownloadJob> jobs_;
   int next_id_ = 1;

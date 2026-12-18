@@ -505,8 +505,10 @@ int run_app() {
   const HttpRequestFn request = make_platform_request(ca_bundle, state.config.insecureTls);
   const HttpDownloadFn download = make_platform_download(ca_bundle, state.config.insecureTls);
 
-  DownloadQueue queue("/data/pkg", std::string(app::kDataDir) + "/downloads");
+  DownloadQueue queue("/data/pkg", std::string(app::kDataDir) + "/downloads",
+                      std::string(app::kDataDir) + "/queue.json");
   queue.prepare_directories();
+  queue.load();
   state.queue = &queue;
   g_key_set_snapshot = !state.config.torboxApiKey.empty();
 
@@ -644,6 +646,7 @@ int run_app() {
           state.worker_running = alive;
           dirty = true;
         }
+        queue.save_if_dirty();
         std::string result;
         if (poll_worker_result(result)) {
           state.toast = result;

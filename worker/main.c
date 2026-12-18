@@ -81,6 +81,7 @@ static int read_file(const char* path, char* out, int max) {
 }
 
 static void numbered_path(char* out, const char* dir, int number, const char* ext) {
+  out[0] = 0;
   char* end = str_cat(out, dir);
   end = uint_to_str(end, (unsigned)number);
   str_cat(end, ext);
@@ -101,6 +102,7 @@ static void park_forever(void) {
 static void write_result(int number, int ok, const char* detail) {
   char path[160];
   char text[512];
+  text[0] = 0;
   numbered_path(path, RESULTS_DIR, number, ".txt");
   char* end = text;
   if (ok) end = str_cat(end, "ok "); else end = str_cat(end, "err ");
@@ -122,6 +124,7 @@ int _main(void) {
   unsigned counter = 0;
   for (;;) {
     char beat[64];
+    beat[0] = 0;
     char* end = str_cat(beat, "alive ");
     end = uint_to_str(end, counter++);
     write_file(HEARTBEAT_PATH, beat);

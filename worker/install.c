@@ -3,17 +3,11 @@
 #include <file.h>
 
 // Resolved from the host process at load time (libkernel exports them).
-extern int sceSysmoduleLoadModuleInternal(unsigned id);
 extern int sceKernelGetModuleList(int* modules, unsigned capacity, unsigned long* count);
 extern int sceKernelDlsym(int handle, const char* name, void** symbol);
 
 // Breadcrumb writer from main.c: names the call that hangs.
 void worker_stage(const char* name);
-
-// Internal sysmodule ids.
-#define SYS_USER_SERVICE 0x80000011u
-#define SYS_APP_INST_UTIL 0x80000014u
-#define SYS_BGFT 0x8000002Au
 
 // ABI copied from DPI's payload (marcussacana/DirectPackageInstaller, GPL-3).
 typedef struct { void* heap; unsigned long size; } BgftInitParams;
@@ -98,14 +92,8 @@ static int ensure_ready(void) {
   if (g_state == 1) return 1;
   if (g_state == -1) return 0;
 
-  // dlopen deadlocks in a payload; load by sysmodule id instead.
-  worker_stage("mod-user");
-  sceSysmoduleLoadModuleInternal(SYS_USER_SERVICE);
-  worker_stage("mod-appinst");
-  sceSysmoduleLoadModuleInternal(SYS_APP_INST_UTIL);
-  worker_stage("mod-bgft");
-  sceSysmoduleLoadModuleInternal(SYS_BGFT);
-  worker_stage("mod-done");
+  // Loading modules deadlocks from a payload thread, so only resolve
+  // symbols from the modules the target process already has loaded.
 
   g_get_user = (GetUserFn)find_symbol("sceUserServiceGetForegroundUser");
   AppInstInitFn appinst_init = (AppInstInitFn)find_symbol("sceAppInstUtilInitialize");

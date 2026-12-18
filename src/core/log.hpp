@@ -8,6 +8,16 @@
 // Milestone log: /data/pacman/pacman.log on the console, stderr on the host.
 // Deliberately allocation-free (fixed buffer + snprintf): it is also used from
 // crash handlers, where allocating could deadlock.
+// Starts a fresh log file for this launch.
+inline void app_log_reset() {
+#ifndef PACMAN_HOST
+  char path[128];
+  std::snprintf(path, sizeof(path), "%s/pacman.log", app::kDataDir);
+  mkdir(app::kDataDir, 0777);
+  if (FILE* f = std::fopen(path, "w")) std::fclose(f);
+#endif
+}
+
 inline void app_log(const char* fmt, ...) {
 #ifdef PACMAN_HOST
   va_list args;

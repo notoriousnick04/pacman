@@ -415,6 +415,7 @@ void draw(AppState& s) {
 }  // namespace
 
 int run_app() {
+  app_log_reset();
   install_crash_handlers();
   std::set_terminate(terminate_handler);
   app_log("run_app: enter v%s build=%s", app::kVersion, PACMAN_BUILD_ID);

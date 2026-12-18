@@ -115,14 +115,17 @@ bool worker_alive() {
   // reads as garbage), so liveness is judged by the heartbeat text changing.
   static std::string last_content;
   static uint32_t last_change = 0;
+  static bool seen_change = false;
 
   const std::string content = read_file(kHeartbeat);
   const uint32_t now = monotonic_ms();
   if (content != last_content) {
+    // A leftover file from a previous boot is not a change.
+    if (!last_content.empty()) seen_change = true;
     last_content = content;
     last_change = now;
   }
-  const bool alive = !content.empty() && now - last_change < 10000;
+  const bool alive = seen_change && !content.empty() && now - last_change < 10000;
 
   static int last = -1;
   if (static_cast<int>(alive) != last) {
